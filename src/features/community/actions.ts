@@ -73,8 +73,8 @@ async function perform(...[name, args]: WriteCall): Promise<ActionResult> {
     return {
       message:
         getSupabaseStatus() === "unconfigured"
-          ? "Los envíos todavía no están habilitados. Podés descargar un borrador."
-          : "No pudimos conectar con la comunidad. Conservá tu borrador e intentá más tarde.",
+          ? "Los envíos todavía no están habilitados."
+          : "No pudimos conectar con la comunidad. Copiá los datos antes de salir y volvé a intentar más tarde.",
     };
   const {
     data: { user },
