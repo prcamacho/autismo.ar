@@ -44,9 +44,9 @@ Usar el logo original cuando exista un recurso de imagen estable y compatible, c
 
 Falta designar moderadores y ensayar el circuito completo con dos cuentas en un entorno aislado. No se concedieron permisos de moderación durante la prueba de correo.
 
-La recuperación de la configuración consiste en retirar las dos variables públicas nuevas y reconstruir el servicio; eso devuelve el modo de borradores sin eliminar la base. No se sobrescribieron datos previos. Las copias y su restauración deben comprobarse antes de abrir el piloto.
+Para volver al modo sin cuentas ni envíos se retiran las dos variables públicas y se reconstruye el servicio. La base se conserva. No se sobrescribieron datos previos. Las copias y su restauración deben comprobarse antes de abrir el piloto.
 
-Sin configuración, se puede navegar y descargar/cargar borradores locales. No se simulan cuentas ni envíos. Con configuración, las consultas distinguen una base vacía de una conexión fallida. No se importó ni publicó el chat privado de PADRES TEA: sus necesidades orientaron el producto, pero no constituyen un catálogo comprobado.
+Sin configuración se puede navegar y abrir borradores anteriores de aportes en el navegador. No se simulan cuentas ni envíos. Con configuración, las consultas distinguen una base vacía de una conexión fallida. No se importó ni publicó el chat privado de PADRES TEA: sus necesidades orientaron el producto, pero no constituyen un catálogo comprobado.
 
 ## Organización
 
@@ -109,7 +109,9 @@ Comprobar conexión, correo real y despliegue antes de llamar operativo al pilot
 
 `npm test` ejecuta todas las migraciones en PostgreSQL local mediante PGlite y prueba RLS, permisos, fuentes inválidas, autovalidación, publicación, conflictos, duplicados, historial y privacidad. Incluye regresiones del reconocimiento de moderadores, consulta exacta de versiones y coherencia de validación entre TypeScript y SQL. Los datos sintéticos permanecen en las pruebas. Ejecutar también `npm run lint`, `npm run typecheck` y `npm run build`, y revisar la interfaz en móvil y escritorio.
 
-El cliente Supabase usa el contrato de las migraciones en `src/lib/supabase/database.types.ts`; mantenerlo actualizado al cambiar el esquema. Un fallo al consultar permisos no convierte silenciosamente a un moderador en colaborador. Si no se puede recuperar una versión histórica, la página bloquea el formulario y permite reintentar. La búsqueda activa es la consulta PostgreSQL; no se conserva un motor paralelo en memoria. Los borradores locales se validan al importar y no se envían automáticamente.
+El cliente Supabase usa el contrato de las migraciones en `src/lib/supabase/database.types.ts`; mantenerlo actualizado al cambiar el esquema. Un fallo al consultar permisos no convierte silenciosamente a un moderador en colaborador. Si no se puede recuperar una versión histórica, la página bloquea el formulario y permite reintentar. La búsqueda activa es la consulta PostgreSQL; no se conserva un motor paralelo en memoria.
+
+En `/aportar`, tanto para altas como para correcciones, se retiró la descarga el 11/12/2026. **Cargar un borrador anterior** admite archivos JSON `autismo.ar/proposal-v1` de hasta 30.000 bytes. Se validan los datos, la ficha y la versión de base. Al cargar el archivo se vuelve a pedir el permiso para compartir los datos. El envío a revisión es una acción aparte y requiere sesión, servicio y catálogo disponibles. Los datos que se completan en la página se pierden al salir o recargar si no se enviaron.
 
 Comprobación del 11 de noviembre de 2026: lint, TypeScript, formato y las 13 pruebas locales aprobados. El build compiló el código y aprobó TypeScript, pero falló al crear directorios de prerenderizado con `EPERM` en el entorno restringido de Windows, también con una salida nueva. El servidor de desarrollo inició, pero la conexión local fue bloqueada por permisos de socket; no se completó la revisión visual. Repetir build completo y recorridos de navegador en un entorno habilitado antes de publicar. Esta comprobación no aplicó migraciones remotas ni activó base, correo o servicios.
 

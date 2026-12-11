@@ -106,10 +106,12 @@ export default async function ContributePage({
           {catalog.status !== status && (
             <ConnectionNotice status={catalog.status} />
           )}
-          {status === "ready" && !viewer && (
+          {status === "ready" && catalog.status === "ready" && !viewer && (
             <div className={styles.callout}>
-              <strong>Ingresá para enviar tu aporte</strong>
-              <p>También podés preparar y descargar un borrador ahora.</p>
+              <strong>
+                Ingresá antes de completar el formulario para poder enviar tu
+                aporte.
+              </strong>
               <Link className="text-link" href="/cuenta">
                 Ingresar o crear mi cuenta
               </Link>

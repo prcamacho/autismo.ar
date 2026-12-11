@@ -1,14 +1,14 @@
 "use client";
 
-import { useActionState, useRef, useState, startTransition } from "react";
+import { useActionState, useState, startTransition } from "react";
 import Link from "next/link";
-import { Download, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import type { ResourceInput } from "@/features/resources/validation";
 import { submitProposal } from "./actions";
 import { type ActionResult } from "@/lib/result";
 import styles from "@/components/ui.module.css";
 import { ContributionFields } from "./contribution-fields";
-import { DRAFT_MAX_BYTES, parseDraft, serializeDraft } from "./draft";
+import { DRAFT_MAX_BYTES, parseDraft } from "./draft";
 import type { Service } from "@/features/services/model";
 import type { Place } from "@/features/locations/model";
 
@@ -44,30 +44,6 @@ export function ContributionForm({
     submitProposal,
     {},
   );
-  const formRef = useRef<HTMLFormElement>(null);
-  function download() {
-    if (!formRef.current) return;
-    try {
-      const contents = serializeDraft(new FormData(formRef.current));
-      const url = URL.createObjectURL(
-        new Blob([contents], { type: "application/json;charset=utf-8" }),
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "autismo-ar-aporte.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setLocalMessage(
-        "Borrador descargado en tu dispositivo. No fue enviado ni publicado. Podés volver a cargarlo desde este formulario.",
-      );
-    } catch (error) {
-      setLocalMessage(
-        error instanceof Error
-          ? error.message
-          : "No pudimos preparar el borrador.",
-      );
-    }
-  }
   async function importDraft(file?: File) {
     if (!file) return;
     if (file.size > DRAFT_MAX_BYTES) {
@@ -131,14 +107,10 @@ export function ContributionForm({
     );
   return (
     <form
-      ref={formRef}
       className={`${styles.card} ${styles.form}`}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!canSubmit) {
-          download();
-          return;
-        }
+        if (!canSubmit || pending) return;
         const data = new FormData(e.currentTarget);
         startTransition(() => dispatch(data));
       }}
@@ -146,9 +118,15 @@ export function ContributionForm({
       <div className={styles.topline}>
         <h2>{resourceId ? "Proponer una corrección" : "Sumar un recurso"}</h2>
         <span className={styles.status}>
-          {canSubmit ? "Revisión antes de publicar" : "Borrador local"}
+          {canSubmit ? "Revisión antes de publicar" : "Envío no disponible"}
         </span>
       </div>
+      {!canSubmit && (
+        <p className={styles.meta}>
+          Si salís de esta página o la recargás, se pierden los datos que
+          completaste.
+        </p>
+      )}
       <p className={styles.meta}>
         Los campos con * son obligatorios. Dejá vacíos los datos que no conocés.
       </p>
@@ -167,24 +145,13 @@ export function ContributionForm({
           services={services}
           initialPlace={initial.place}
         />
-        <div className={styles.actions}>
-          <button className="button" type="submit">
-            {pending
-              ? "Enviando…"
-              : canSubmit
-                ? "Enviar a revisión"
-                : "Descargar borrador"}
-          </button>
-          {canSubmit && (
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={download}
-            >
-              <Download size={17} aria-hidden="true" /> Descargar borrador
+        {canSubmit && (
+          <div className={styles.actions}>
+            <button className="button" type="submit">
+              {pending ? "Enviando…" : "Enviar a revisión"}
             </button>
-          )}
-        </div>
+          </div>
+        )}
         <details className={styles.details}>
           <summary>
             <Upload size={16} aria-hidden="true" /> Cargar un borrador anterior
@@ -205,8 +172,8 @@ export function ContributionForm({
         {localMessage && <p className={styles.feedback}>{localMessage}</p>}
       </div>
       <noscript>
-        Este formulario necesita JavaScript para preparar un borrador o enviar
-        un aporte.
+        Este formulario necesita JavaScript para cargar un borrador anterior o
+        enviar un aporte.
       </noscript>
     </form>
   );
