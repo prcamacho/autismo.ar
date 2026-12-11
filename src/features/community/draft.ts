@@ -1,19 +1,10 @@
-import {
-  proposalFromForm,
-  proposalInputSchema,
-} from "@/features/resources/validation";
+import { proposalInputSchema } from "@/features/resources/validation";
 
 export const DRAFT_MAX_BYTES = 30000;
 const format = "autismo.ar/proposal-v1";
 
-export function serializeDraft(form: FormData) {
-  const parsed = proposalInputSchema.safeParse(proposalFromForm(form));
-  if (!parsed.success)
-    throw new Error(
-      parsed.error.issues[0]?.message || "Completá los campos obligatorios.",
-    );
-  return JSON.stringify({ format, ...parsed.data }, null, 2);
-}
+const invalidDraft =
+  "No pudimos leer este borrador. Elegí un archivo JSON de un aporte al Directorio de autismo.ar.";
 
 export function parseDraft(text: string, resourceId: string, version: number) {
   if (new TextEncoder().encode(text).length > DRAFT_MAX_BYTES) {
@@ -23,9 +14,7 @@ export function parseDraft(text: string, resourceId: string, version: number) {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error(
-      "No pudimos leer este borrador. Usá un archivo descargado desde este formulario.",
-    );
+    throw new Error(invalidDraft);
   }
   const parsed = proposalInputSchema.safeParse(raw);
   if (
@@ -35,9 +24,7 @@ export function parseDraft(text: string, resourceId: string, version: number) {
     raw.format !== format ||
     !parsed.success
   ) {
-    throw new Error(
-      "No pudimos leer este borrador. Usá un archivo descargado desde este formulario.",
-    );
+    throw new Error(invalidDraft);
   }
   if (
     parsed.data.resourceId !== resourceId ||

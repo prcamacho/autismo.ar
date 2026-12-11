@@ -1,42 +1,74 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseDraft, serializeDraft } from "../src/features/community/draft";
+import { parseDraft } from "../src/features/community/draft";
 import { parseSupabaseSettings } from "../src/lib/supabase/config";
 
-function draftForm() {
-  const form = new FormData();
-  for (const [key, value] of Object.entries({
+const previousDraft = {
+  format: "autismo.ar/proposal-v1",
+  resourceId: "",
+  baseVersion: 0,
+  resource: {
     name: "Recurso sintético",
     description: "Descripción sintética de un recurso para pruebas.",
-    categoryIds: "educacion",
+    categoryIds: ["educacion"],
     scope: "national",
-    sourceUrl: "https://example.org",
-    note: "Fuente sintética para pruebas",
-    consent: "on",
-  }))
-    form.set(key, value);
-  return form;
-}
-test("local drafts round-trip without changing their resource or version", () => {
-  const contents = serializeDraft(draftForm());
+    serviceIds: [],
+    placeId: "",
+    province: "",
+    locality: "",
+    website: "",
+    phone: "",
+    hours: "",
+    coverage: "",
+    ageGroups: [],
+  },
+  sourceUrl: "https://example.org",
+  note: "Fuente sintética para pruebas",
+  consent: true,
+};
+
+test("previous v1 drafts only load for their original resource and version", () => {
+  const contents = JSON.stringify(previousDraft);
   const loaded = parseDraft(contents, "", 0);
-  assert.equal(loaded.resource.name, "Recurso sintético");
+  assert.deepEqual(loaded.resource, previousDraft.resource);
   assert.equal(loaded.resourceId, "");
   assert.equal(loaded.baseVersion, 0);
+  const resourceId = "10000000-0000-4000-8000-000000000001";
+  const correction = JSON.stringify({
+    ...previousDraft,
+    resourceId,
+    baseVersion: 3,
+  });
+  assert.equal(parseDraft(correction, resourceId, 3).resourceId, resourceId);
   assert.throws(
-    () => parseDraft(contents, "10000000-0000-4000-8000-000000000001", 1),
+    () => parseDraft(contents, resourceId, 3),
     /otra ficha o versión/,
   );
+  assert.throws(
+    () => parseDraft(correction, resourceId, 4),
+    /otra ficha o versión/,
+  );
+  assert.throws(
+    () => parseDraft(correction, "10000000-0000-4000-8000-000000000002", 3),
+    /otra ficha o versión/,
+  );
+});
+
+test("draft import rejects invalid, oversized and unsupported files", () => {
+  const contents = JSON.stringify(previousDraft);
   assert.throws(() => parseDraft("{", "", 0), /No pudimos leer/);
   assert.throws(() => parseDraft("x".repeat(30001), "", 0), /demasiado grande/);
   assert.throws(
     () => parseDraft(contents.replace("proposal-v1", "proposal-v2"), "", 0),
     /No pudimos leer/,
   );
-  const form = draftForm();
-  form.delete("consent");
-  assert.throws(() => serializeDraft(form), /Confirmá/);
+  assert.throws(
+    () =>
+      parseDraft(JSON.stringify({ ...previousDraft, consent: false }), "", 0),
+    /No pudimos leer/,
+  );
 });
+
 test("configuration distinguishes absent, incomplete and malformed settings", () => {
   assert.equal(parseSupabaseSettings().status, "unconfigured");
   assert.equal(parseSupabaseSettings(" ", " ").status, "unconfigured");

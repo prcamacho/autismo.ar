@@ -42,7 +42,7 @@ export default async function AccountPage({
               <div className={styles.stack}>
                 <ConnectionNotice status={getSupabaseStatus()} />
                 <Link href="/aportar" className="button">
-                  Preparar un borrador
+                  Ver el formulario de aportes
                 </Link>
               </div>
             )}
