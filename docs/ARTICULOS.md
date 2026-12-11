@@ -27,6 +27,16 @@ Implementación del 17 de noviembre de 2026, según [DEC-007](./DECISIONES.md#de
 
 La firma editorial y el perfil profesional tienen propósitos distintos y comparten la misma cuenta de autenticación. No se crea una segunda cuenta para publicar artículos.
 
+### Escribir y retomar un borrador
+
+En `/articulos/nuevo`, el título y el texto están listos para escribir. **Agregar contenido** permite insertar más texto, subtítulos, listas, recuadros, enlaces, videos o tablas. El primer párrafo se incorpora al documento al escribir. Así, una agenda puede empezar con sus fechas y fuentes, y un artículo puede empezar con una lista. El editor de `/cuenta/articulos/[id]` usa la misma representación y respeta el orden de los contenidos guardados.
+
+**Agenda con fechas** abre la edición de fechas y fuentes. La categoría, la ubicación, la vigencia, el resumen y la presentación se ajustan debajo del contenido. Con sesión se puede guardar el borrador en la cuenta y luego enviarlo a revisión. Sin sesión, **Descargar borrador** conserva una copia que se puede retomar desde **Importar un borrador**.
+
+El diseño toma como referencia los pedidos de título y relato de dos comunidades y la inserción de elementos durante la escritura en WordPress. [Autisticana](https://autisticana.org/contact-us/) · [Disability Insider](https://disabilityinsider.com/submit-story/) · [Editor de WordPress](https://wordpress.com/support/courses/create-your-blog/create-blog-posts/).
+
+Comprobación local del 11/12/2026 en Chrome a 320, 390 y 1280 px, en claro y oscuro. Se verificaron el foco al escribir e insertar contenido, el orden de los bloques, la vista previa y la recuperación de una copia local. Una agenda con fecha y fuente conservó cero bloques de texto y un documento iniciado por una lista conservó esa lista como primer elemento. La prueba de navegador se hizo sin sesión, con los servicios desactivados.
+
 ## Configuración y activación
 
 ### Videos de YouTube
