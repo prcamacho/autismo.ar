@@ -116,7 +116,7 @@ export function ArticleEditor({
           revision: previous.revision,
           confirmedSnapshot: previous.confirmedSnapshot,
           message:
-            "No pudimos completar el guardado. Tu texto sigue en el editor; descargá una copia antes de volver a intentar.",
+            "No pudimos confirmar el guardado. Copiá tus cambios antes de salir y revisá Mis artículos antes de volver a intentar.",
           submittedContent,
         };
       }
@@ -183,39 +183,9 @@ export function ArticleEditor({
       showError(
         `Revisá ${sections[String(first.path[0])] || "el contenido"}: hay un dato incompleto, inválido o más largo que el límite permitido. Conservamos lo que escribiste.`,
       );
-      return null;
+      return false;
     }
-    return parsed.data;
-  }
-
-  function downloadDraft() {
-    const content = validateDraft();
-    if (!content) return;
-    try {
-      const blob = new Blob(
-        [
-          JSON.stringify(
-            { format: "autismo.ar/article", version: 1, content },
-            null,
-            2,
-          ),
-        ],
-        { type: "application/json" },
-      );
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "articulo-autismo-ar.json";
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setFeedback(
-        "Se preparó la descarga del borrador. Guardá el archivo para continuar después; esto no publica ni envía el artículo.",
-      );
-    } catch {
-      showError(
-        "No pudimos preparar la descarga. Conservá el texto y volvé a intentar.",
-      );
-    }
+    return true;
   }
 
   async function importDraft(file: File | undefined) {
@@ -238,7 +208,7 @@ export function ArticleEditor({
       );
     } catch {
       showError(
-        "No pudimos abrir ese borrador. Usá un archivo JSON descargado desde este editor. Tu contenido actual se conservó.",
+        "No pudimos abrir ese borrador. Elegí un archivo JSON de un artículo de autismo.ar. Conservamos lo que escribiste.",
       );
     } finally {
       setImporting(false);
@@ -347,20 +317,16 @@ export function ArticleEditor({
             </details>
           </section>
           <div className={styles.toolbar}>
-            {canSave ? (
+            {canSave && (
               <button type="submit" className="button">
                 {pending
                   ? "Guardando borrador…"
                   : "Guardar borrador en mi cuenta"}
               </button>
-            ) : (
-              <button type="button" className="button" onClick={downloadDraft}>
-                Descargar borrador
-              </button>
             )}
             <button
               type="button"
-              className="button button-secondary"
+              className={canSave ? "button button-secondary" : "button"}
               aria-expanded={preview}
               aria-controls={`${prefix}-preview`}
               onClick={() => {
@@ -372,49 +338,35 @@ export function ArticleEditor({
               {preview ? "Cerrar vista previa" : "Ver vista previa"}
             </button>
           </div>
-          <p className={styles.hint}>
-            {canSave
-              ? "El borrador es privado. Después de guardarlo, podés enviarlo a revisión."
-              : "La descarga guarda un archivo en tu dispositivo. Podés volver a abrirlo en este editor."}
-          </p>
+          {canSave && (
+            <p className={styles.hint}>
+              El borrador es privado. Después de guardarlo, podés enviarlo a
+              revisión.
+            </p>
+          )}
           <details className={styles.disclosure}>
-            <summary>
-              {canSave
-                ? "Descargar o importar un borrador"
-                : "Importar un borrador"}
-            </summary>
+            <summary>Importar un borrador anterior</summary>
             <div className={styles.fields}>
               <p className={styles.hint}>
-                El archivo contiene el texto completo del borrador. Guardalo en
-                un lugar privado. La importación reemplaza el contenido del
-                editor y permite deshacer ese cambio.
+                Si tenés un archivo JSON de un artículo de autismo.ar, podés
+                abrirlo acá. La importación reemplaza el contenido del editor y
+                se puede deshacer.
               </p>
-              {(canSave || beforeImport) && (
+              {beforeImport && (
                 <div className={styles.toolbar}>
-                  {canSave && (
-                    <button
-                      type="button"
-                      className={styles.smallButton}
-                      onClick={downloadDraft}
-                    >
-                      Descargar borrador JSON
-                    </button>
-                  )}
-                  {beforeImport && (
-                    <button
-                      type="button"
-                      className={styles.smallButton}
-                      onClick={() => {
-                        change(beforeImport);
-                        setBeforeImport(null);
-                        setFeedback(
-                          "Se recuperó el contenido anterior a la importación.",
-                        );
-                      }}
-                    >
-                      Deshacer importación
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={styles.smallButton}
+                    onClick={() => {
+                      change(beforeImport);
+                      setBeforeImport(null);
+                      setFeedback(
+                        "Se recuperó el contenido anterior a la importación.",
+                      );
+                    }}
+                  >
+                    Deshacer importación
+                  </button>
                 </div>
               )}
               <div className={styles.field}>

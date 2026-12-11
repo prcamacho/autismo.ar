@@ -14,7 +14,7 @@ export type ArticleActionResult = ActionResult & {
 const failures: Record<string, string> = {
   AUTH_REQUIRED: "Ingresá a tu cuenta para continuar.",
   STALE_VERSION:
-    "Hay una versión más reciente. Conservá tu borrador, recargá la página y revisá los cambios antes de guardar.",
+    "Hay una versión más reciente. Copiá tus cambios antes de recargar la página y comparalos con la versión guardada.",
   RATE_LIMIT:
     "Alcanzaste el límite temporal de cambios. Conservá tu borrador y volvé a intentar más tarde.",
   PROFILE_REQUIRED:

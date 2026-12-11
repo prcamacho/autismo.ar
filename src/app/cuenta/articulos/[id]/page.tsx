@@ -176,8 +176,8 @@ export default async function EditArticlePage({
                 <h3>{revision.data.title}</h3>
                 <ArticleContent article={revision.data} preview />
                 <p>
-                  Recuperar esta versión reemplaza el borrador guardado.
-                  Descargá primero el borrador actual si querés conservarlo.
+                  Recuperar esta versión reemplaza el borrador guardado. Copiá
+                  antes el texto que quieras conservar.
                 </p>
                 <ActionForm
                   action={restoreArticle}

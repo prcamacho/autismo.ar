@@ -29,13 +29,18 @@ export default async function NewArticlePage() {
           <p>El borrador es privado. La publicación requiere revisión.</p>
         </header>
         <ArticleConnectionNotice status={status} />
-        {status === "ready" && !viewer && (
+        {!viewer && (
           <p>
-            Para guardar en tu cuenta,{" "}
-            <Link href="/cuenta" className="text-link">
-              ingresá con tu correo
-            </Link>
-            . También podés descargar el borrador en tu dispositivo.
+            {status === "ready" && (
+              <>
+                Para guardar el borrador,{" "}
+                <Link href="/cuenta" className="text-link">
+                  ingresá con tu correo
+                </Link>{" "}
+                antes de escribir.{" "}
+              </>
+            )}
+            Si salís de esta página o la recargás, se pierde lo que escribiste.
           </p>
         )}
         {viewer && !profile?.data && (

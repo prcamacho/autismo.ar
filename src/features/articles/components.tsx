@@ -30,7 +30,7 @@ export function ArticleConnectionNotice({
       </strong>
       <p>
         {status === "unconfigured"
-          ? "Podés preparar y descargar un borrador en este dispositivo. El guardado en la cuenta y la publicación todavía no están habilitados en este entorno."
+          ? "El guardado en la cuenta y la publicación todavía no están habilitados en este entorno."
           : "Puede ser una interrupción temporal. Conservá tu borrador y volvé a intentar; esta pantalla no confirma ningún envío."}
       </p>
     </div>
@@ -60,7 +60,7 @@ export function AuthorSignIn() {
         Ingresar
       </Link>
       <Link href="/articulos/nuevo" className="text-link">
-        Preparar un borrador local
+        Probar el editor sin guardar
       </Link>
     </div>
   );

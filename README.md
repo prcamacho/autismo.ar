@@ -42,7 +42,7 @@ npm start
 - Búsquedas de personas y familias, perfiles profesionales, disponibilidad en varias ubicaciones y contacto privado por aceptación. Migraciones y pruebas remotas completas; estado resultante de activación y mantenimiento en la [PR #10](https://github.com/prcamacho/autismo.ar/pull/10). Ver [guía de Búsquedas](./docs/BUSQUEDAS.md) y [catálogo territorial oficial](./docs/UBICACIONES.md).
 - Formularios con validación en servidor y migración PostgreSQL con políticas RLS, permisos y límites de frecuencia.
 - Búsqueda de posibles duplicados y fichas canónicas con fuentes y fechas. Recuperar una versión genera una propuesta nueva.
-- Sin conexión configurada: descarga y carga de borradores JSON en el dispositivo, con estado explícito de **no enviado**.
+- Aportes al Directorio permiten descargar e importar borradores JSON, con estado explícito de **no enviado**. Artículos permite abrir archivos anteriores y guardar borradores en la cuenta.
 - Estados vacíos honestos, navegación con teclado y página 404.
 - Pruebas de búsqueda, validación y flujo real de permisos/transacciones en PostgreSQL local (PGlite).
 
@@ -133,7 +133,7 @@ scripts/                 Pruebas aisladas, integración e importación territori
 
 ### Reutilización y límites
 
-El editor de artículos, revisado localmente el 11/12/2026, se comparte entre `/articulos/nuevo` y `/cuenta/articulos/[id]`. El título y el texto se editan directamente. **Agregar contenido** amplía el documento con los bloques existentes. Elegir agenda abre las fechas y las fuentes. El campo inicial vacío es parte de la interfaz y no agrega un párrafo al borrador. [Recorrido del editor](./docs/ARTICULOS.md#escribir-y-retomar-un-borrador).
+El editor de artículos, revisado el 11/12/2026, se comparte entre `/articulos/nuevo` y `/cuenta/articulos/[id]`. El título y el texto se editan directamente. **Agregar contenido** amplía el documento con los bloques existentes. Elegir agenda abre las fechas y las fuentes. El campo inicial vacío es parte de la interfaz y no agrega un párrafo al borrador. Sin sesión, el texto solo se conserva en la página abierta. Se retiró la descarga de artículos y se mantuvo la importación de copias anteriores. [Recorrido del editor](./docs/ARTICULOS.md#escribir-y-retomar-un-borrador).
 
 Comprobación local del 26/11/2026 en Búsquedas y Colaborar. Se verificaron el cambio de vista con Fonoaudiología en Rosario, el borrado de una selección al editarla, el acceso anónimo a solicitudes y la navegación por teclado en Chromium. El catálogo de prueba permitió reproducir resultados vacíos y fallas de carga. `searchPlaces` prioriza el nombre exacto de localidad antes de limitar las sugerencias.
 
