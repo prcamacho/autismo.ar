@@ -133,6 +133,8 @@ scripts/                 Pruebas aisladas, integración e importación territori
 
 ### Reutilización y límites
 
+El editor de artículos, revisado localmente el 11/12/2026, se comparte entre `/articulos/nuevo` y `/cuenta/articulos/[id]`. El título y el texto se editan directamente. **Agregar contenido** amplía el documento con los bloques existentes. Elegir agenda abre las fechas y las fuentes. El campo inicial vacío es parte de la interfaz y no agrega un párrafo al borrador. [Recorrido del editor](./docs/ARTICULOS.md#escribir-y-retomar-un-borrador).
+
 Comprobación local del 26/11/2026 en Búsquedas y Colaborar. Se verificaron el cambio de vista con Fonoaudiología en Rosario, el borrado de una selección al editarla, el acceso anónimo a solicitudes y la navegación por teclado en Chromium. El catálogo de prueba permitió reproducir resultados vacíos y fallas de carga. `searchPlaces` prioriza el nombre exacto de localidad antes de limitar las sugerencias.
 
 - `PageIntro`, `EmptyState`, `ConnectionNotice`, `Pagination` y `ActionForm`, en `src/components/`, son piezas comunes. Elegí la que corresponda al estado real: una consulta fallida no debe mostrarse como lista vacía.

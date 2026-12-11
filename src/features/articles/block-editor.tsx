@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ARTICLE_LIMITS as L, type ArticleBlock } from "./model";
 import { EditorTextField, focusEditorItem } from "./editor-fields";
 import { TableEditor } from "./table-editor";
@@ -153,12 +153,14 @@ export function BlockEditor({
   onChange: (blocks: ArticleBlock[]) => void;
 }) {
   const prefix = useId();
-  const [type, setType] = useState<ArticleBlock["type"]>("paragraph");
+  const insertMenu = useRef<HTMLDetailsElement>(null);
   const [removed, setRemoved] = useState<{
     block: ArticleBlock;
     index: number;
   } | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const loneParagraph =
+    blocks.length === 1 && blocks[0].type === "paragraph" ? blocks[0] : null;
 
   function move(index: number, offset: number) {
     const target = index + offset;
@@ -172,118 +174,138 @@ export function BlockEditor({
     setRemoved({ block: blocks[index], index });
     onChange(blocks.filter((_, i) => i !== index));
     setAnnouncement("Bloque quitado. Podés deshacer esta acción.");
-    focusEditorItem(`${prefix}-controls`);
+    const nextIndex =
+      index < blocks.length - 1 ? index : Math.max(0, index - 1);
+    focusEditorItem(`${prefix}-${nextIndex}`);
   }
-  function add() {
-    onChange([...blocks, emptyBlock(type)]);
-    setAnnouncement(`${labels[type]} agregado.`);
+  function add(type: ArticleBlock["type"]) {
+    if (insertMenu.current) insertMenu.current.open = false;
+    // The empty editor already offers a paragraph. Store it only after typing.
+    if (type !== "paragraph" || blocks.length > 0) {
+      onChange([...blocks, emptyBlock(type)]);
+      setAnnouncement(`Se agregó el bloque «${labels[type]}».`);
+    }
     focusEditorItem(`${prefix}-${blocks.length}`);
   }
 
   return (
-    <fieldset className={styles.section}>
-      <legend>Contenido</legend>
-      <p className={styles.hint}>
-        Agregá los bloques que necesites. Podés cambiar su orden y previsualizar
-        el resultado antes de guardar.
-      </p>
-      <div className={styles.blocks}>
-        {blocks.map((block, index) => (
-          <div key={index} className={styles.block} id={`${prefix}-${index}`}>
-            <div className={styles.blockTop}>
-              <h3>
-                {index + 1}. {labels[block.type]}
-              </h3>
-              <div className={styles.toolbar}>
-                <button
-                  type="button"
-                  className={styles.smallButton}
-                  aria-label={`Subir bloque ${index + 1}`}
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                >
-                  ↑ Subir
-                </button>
-                <button
-                  type="button"
-                  className={styles.smallButton}
-                  aria-label={`Bajar bloque ${index + 1}`}
-                  disabled={index === blocks.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  ↓ Bajar
-                </button>
-                <button
-                  type="button"
-                  className={styles.smallButton}
-                  aria-label={`Quitar bloque ${index + 1}`}
-                  onClick={() => remove(index)}
-                >
-                  Quitar
-                </button>
-              </div>
+    <fieldset className={styles.fieldset}>
+      <legend className="sr-only">Contenido del artículo</legend>
+      {blocks.length === 0 || loneParagraph ? (
+        <div id={`${prefix}-0`} className={styles.field}>
+          <EditorTextField
+            id={`${prefix}-0-text`}
+            label="Texto del artículo"
+            value={loneParagraph?.text ?? ""}
+            maxLength={L.text}
+            rows={7}
+            bold
+            onChange={(text) =>
+              onChange(text ? [{ type: "paragraph", text }] : [])
+            }
+          />
+          {loneParagraph && (
+            <div className={styles.toolbar}>
+              <button
+                type="button"
+                className={styles.smallButton}
+                onClick={() => remove(0)}
+              >
+                Quitar texto
+              </button>
             </div>
-            <BlockFields
-              id={`${prefix}-${index}`}
-              block={block}
-              onChange={(value) =>
-                onChange(blocks.map((b, i) => (i === index ? value : b)))
-              }
-            />
-          </div>
-        ))}
-      </div>
-      <div id={`${prefix}-controls`} className={styles.field}>
-        <label htmlFor={`${prefix}-type`}>Tipo de bloque</label>
-        <select
-          id={`${prefix}-type`}
-          name={`${prefix}-type`}
-          value={type}
-          onChange={(event) =>
-            setType(event.target.value as ArticleBlock["type"])
-          }
-        >
-          {Object.entries(labels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
+          )}
+        </div>
+      ) : (
+        <div className={styles.blocks}>
+          {blocks.map((block, index) => (
+            <div key={index} className={styles.block} id={`${prefix}-${index}`}>
+              <div className={styles.blockTop}>
+                <h3>
+                  {index + 1}. {labels[block.type]}
+                </h3>
+                <div className={styles.toolbar}>
+                  <button
+                    type="button"
+                    className={styles.smallButton}
+                    aria-label={`Subir bloque ${index + 1}`}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    ↑ Subir
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.smallButton}
+                    aria-label={`Bajar bloque ${index + 1}`}
+                    disabled={index === blocks.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    ↓ Bajar
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.smallButton}
+                    aria-label={`Quitar bloque ${index + 1}`}
+                    onClick={() => remove(index)}
+                  >
+                    Quitar
+                  </button>
+                </div>
+              </div>
+              <BlockFields
+                id={`${prefix}-${index}`}
+                block={block}
+                onChange={(value) =>
+                  onChange(blocks.map((b, i) => (i === index ? value : b)))
+                }
+              />
+            </div>
           ))}
-        </select>
+        </div>
+      )}
+      <details ref={insertMenu} className={styles.insertContent}>
+        <summary>Agregar contenido</summary>
         <div className={styles.toolbar}>
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={blocks.length >= L.blocks}
-            onClick={add}
-          >
-            ＋ Agregar bloque
-          </button>
-          {removed && (
+          {(Object.keys(labels) as ArticleBlock["type"][]).map((type) => (
             <button
+              key={type}
               type="button"
               className={styles.smallButton}
               disabled={blocks.length >= L.blocks}
-              onClick={() => {
-                const next = [...blocks];
-                next.splice(
-                  Math.min(removed.index, blocks.length),
-                  0,
-                  removed.block,
-                );
-                onChange(next);
-                setRemoved(null);
-                setAnnouncement("Se recuperó el bloque quitado.");
-              }}
+              onClick={() => add(type)}
             >
-              Deshacer último bloque quitado
+              {labels[type]}
             </button>
-          )}
+          ))}
         </div>
+      </details>
+      {removed && (
+        <div>
+          <button
+            type="button"
+            className={styles.smallButton}
+            disabled={blocks.length >= L.blocks}
+            onClick={() => {
+              const next = [...blocks];
+              const index = Math.min(removed.index, blocks.length);
+              next.splice(index, 0, removed.block);
+              onChange(next);
+              setRemoved(null);
+              setAnnouncement("Se recuperó el bloque quitado.");
+              focusEditorItem(`${prefix}-${index}`);
+            }}
+          >
+            Deshacer último bloque quitado
+          </button>
+        </div>
+      )}
+      {blocks.length >= L.blocks - 1 && (
         <p className={styles.hint}>
           {blocks.length} de {L.blocks} bloques
         </p>
-      </div>
-      <p className={styles.hint} role="status">
+      )}
+      <p className="sr-only" role="status">
         {announcement}
       </p>
     </fieldset>

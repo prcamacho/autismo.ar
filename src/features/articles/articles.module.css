@@ -1,4 +1,8 @@
 .editor,
+.workspace,
+.editorIntro,
+.writingPanel,
+.fields,
 .section,
 .field,
 .blocks,
@@ -11,16 +15,75 @@
 }
 
 .editor {
-  max-width: 58rem;
+  width: 100%;
+  max-width: 50rem;
   margin-inline: auto;
 }
 
+.workspace {
+  max-width: 50rem;
+  margin-inline: auto;
+}
+.editorIntro {
+  justify-items: start;
+  gap: 0.6rem;
+}
+.editorIntro h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1.15;
+}
+.editorIntro p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.writingPanel,
 .section,
 .preview {
   padding: clamp(1rem, 3vw, 1.75rem);
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: var(--surface);
+}
+
+.writingPanel > fieldset:last-child {
+  border-top: 1px solid var(--line);
+  padding-block-start: 0.5rem;
+}
+.settings {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.disclosure {
+  min-width: 0;
+  padding-inline: clamp(1rem, 3vw, 1.75rem);
+}
+.settings .disclosure + .disclosure {
+  border-block-start: 1px solid var(--line);
+}
+.disclosure > summary,
+.insertContent > summary {
+  width: fit-content;
+  max-width: 100%;
+  padding-block: 0.8rem;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.settings summary {
+  width: 100%;
+}
+.insertContent > summary {
+  color: var(--blue);
+}
+.disclosure > summary::marker,
+.insertContent > summary::marker {
+  color: var(--blue);
+}
+.fields {
+  padding-block: 0.4rem 1.25rem;
 }
 
 .editor fieldset {
@@ -74,6 +137,11 @@
   border-radius: 0.5rem;
 }
 
+.editor .writingPanel > .field > input[type="text"] {
+  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  font-weight: 600;
+}
+
 .editor textarea,
 .share textarea {
   resize: vertical;
@@ -88,7 +156,7 @@
   border-color: var(--error-ink);
 }
 
-.editor :is(button, input, textarea, select):focus-visible,
+.editor :is(button, input, textarea, select, summary):focus-visible,
 .editor [tabindex="-1"]:focus-visible,
 .share :is(button, textarea):focus-visible,
 .tableWrap:focus-visible {
