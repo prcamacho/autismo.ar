@@ -29,6 +29,7 @@ import {
   AgendaEditor,
   ArticleAppearance,
   ArticleDetails,
+  ArticleFormat,
   SourcesEditor,
 } from "./editor-sections";
 import styles from "./articles.module.css";
@@ -253,18 +254,6 @@ export function ArticleEditor({
           publicados se pueden leer sin activarlo.
         </p>
       </noscript>
-      <p className={styles.notice}>
-        Publicá información que puedas compartir. No incluyas datos
-        identificatorios de menores, documentación médica ni domicilios
-        particulares.
-      </p>
-      {!canSave && (
-        <p className={styles.notice}>
-          El guardado en tu cuenta no está disponible en esta sesión. Podés
-          preparar el artículo y descargar un borrador para conservarlo en tu
-          dispositivo.
-        </p>
-      )}
       <form
         action={dispatch}
         className={styles.editor}
@@ -288,55 +277,87 @@ export function ArticleEditor({
           <legend className="sr-only">
             Contenido y presentación del artículo
           </legend>
-          <ArticleDetails value={article} onChange={change} />
+          <div className={styles.writingPanel}>
+            <EditorTextField
+              id={`${prefix}-title`}
+              label="Título"
+              value={article.title}
+              maxLength={L.title}
+              hint="Para enviarlo a revisión, escribí al menos 5 caracteres."
+              onChange={(title) => change({ ...article, title })}
+            />
+            <BlockEditor
+              blocks={article.blocks}
+              onChange={(blocks) => change({ ...article, blocks })}
+            />
+            <p className={styles.hint}>
+              Cuidá la privacidad. Omití datos identificatorios de menores,
+              documentación médica y domicilios particulares.
+            </p>
+            <ArticleFormat value={article} onChange={change} />
+          </div>
           {(article.kind === "agenda" || article.agenda.length > 0) && (
             <AgendaEditor
               rows={article.agenda}
               onChange={(agenda) => change({ ...article, agenda })}
             />
           )}
-          <BlockEditor
-            blocks={article.blocks}
-            onChange={(blocks) => change({ ...article, blocks })}
-          />
-          <SourcesEditor
-            sources={article.sources}
-            onChange={(sources) => change({ ...article, sources })}
-          />
-          <fieldset className={styles.section}>
-            <legend>Resumen para compartir</legend>
-            <EditorTextField
-              id={`${prefix}-summary`}
-              label="Resumen personalizado (opcional)"
-              value={article.summary}
-              maxLength={L.summary}
-              rows={4}
-              hint="Si lo dejás vacío, se prepara un resumen a partir de las fechas o del contenido. Las redes pueden recortarlo."
-              onChange={(summary) => change({ ...article, summary })}
+          <section
+            className={styles.settings}
+            aria-label="Opciones del artículo"
+          >
+            <SourcesEditor
+              sources={article.sources}
+              forAgenda={article.kind === "agenda"}
+              onChange={(sources) => change({ ...article, sources })}
             />
-            <div className={styles.previewCard}>
-              <strong>{article.title || "Título del artículo"}</strong>
-              <p>
-                {articleSummary(article) ||
-                  "El adelanto aparecerá cuando escribas contenido."}
-              </p>
-            </div>
-            <p className={styles.hint}>
-              Vista orientativa. Cada red decide cómo mostrar el título y el
-              resumen.
-            </p>
-          </fieldset>
-          <ArticleAppearance
-            value={article}
-            onChange={change}
-            cafecitoAvailable={cafecitoAvailable}
-          />
+            <ArticleDetails value={article} onChange={change} />
+            <details className={styles.disclosure}>
+              <summary>Resumen y presentación</summary>
+              <div className={styles.fields}>
+                <fieldset className={styles.fieldset}>
+                  <legend>Resumen para compartir</legend>
+                  <EditorTextField
+                    id={`${prefix}-summary`}
+                    label="Resumen personalizado (opcional)"
+                    value={article.summary}
+                    maxLength={L.summary}
+                    rows={4}
+                    hint="Si lo dejás vacío, se prepara un resumen a partir de las fechas o del contenido. Las redes pueden recortarlo."
+                    onChange={(summary) => change({ ...article, summary })}
+                  />
+                  <div className={styles.previewCard}>
+                    <strong>{article.title || "Título del artículo"}</strong>
+                    <p>
+                      {articleSummary(article) ||
+                        "El adelanto aparecerá cuando escribas contenido."}
+                    </p>
+                  </div>
+                  <p className={styles.hint}>
+                    Vista orientativa. Cada red decide cómo mostrar el título y
+                    el resumen.
+                  </p>
+                </fieldset>
+                <ArticleAppearance
+                  value={article}
+                  onChange={change}
+                  cafecitoAvailable={cafecitoAvailable}
+                />
+              </div>
+            </details>
+          </section>
           <div className={styles.toolbar}>
-            <button type="submit" className="button" disabled={!canSave}>
-              {pending
-                ? "Guardando borrador…"
-                : "Guardar borrador en mi cuenta"}
-            </button>
+            {canSave ? (
+              <button type="submit" className="button">
+                {pending
+                  ? "Guardando borrador…"
+                  : "Guardar borrador en mi cuenta"}
+              </button>
+            ) : (
+              <button type="button" className="button" onClick={downloadDraft}>
+                Descargar borrador
+              </button>
+            )}
             <button
               type="button"
               className="button button-secondary"
@@ -352,52 +373,65 @@ export function ArticleEditor({
             </button>
           </div>
           <p className={styles.hint}>
-            Guardar conserva un borrador privado. Después podrás enviarlo a
-            revisión desde la página del artículo guardado.
+            {canSave
+              ? "El borrador es privado. Después de guardarlo, podés enviarlo a revisión."
+              : "La descarga guarda un archivo en tu dispositivo. Podés volver a abrirlo en este editor."}
           </p>
-          <details className={styles.section}>
-            <summary>Conservar una copia en mi dispositivo</summary>
-            <p className={styles.hint}>
-              El archivo contiene el texto completo del borrador. Guardalo en un
-              lugar privado. La importación reemplaza el contenido del editor y
-              permite deshacer ese cambio.
-            </p>
-            <div className={styles.toolbar}>
-              <button
-                type="button"
-                className={styles.smallButton}
-                onClick={downloadDraft}
-              >
-                Descargar borrador JSON
-              </button>
-              {beforeImport && (
-                <button
-                  type="button"
-                  className={styles.smallButton}
-                  onClick={() => {
-                    change(beforeImport);
-                    setBeforeImport(null);
-                    setFeedback(
-                      "Se recuperó el contenido anterior a la importación.",
-                    );
-                  }}
-                >
-                  Deshacer importación
-                </button>
+          <details className={styles.disclosure}>
+            <summary>
+              {canSave
+                ? "Descargar o importar un borrador"
+                : "Importar un borrador"}
+            </summary>
+            <div className={styles.fields}>
+              <p className={styles.hint}>
+                El archivo contiene el texto completo del borrador. Guardalo en
+                un lugar privado. La importación reemplaza el contenido del
+                editor y permite deshacer ese cambio.
+              </p>
+              {(canSave || beforeImport) && (
+                <div className={styles.toolbar}>
+                  {canSave && (
+                    <button
+                      type="button"
+                      className={styles.smallButton}
+                      onClick={downloadDraft}
+                    >
+                      Descargar borrador JSON
+                    </button>
+                  )}
+                  {beforeImport && (
+                    <button
+                      type="button"
+                      className={styles.smallButton}
+                      onClick={() => {
+                        change(beforeImport);
+                        setBeforeImport(null);
+                        setFeedback(
+                          "Se recuperó el contenido anterior a la importación.",
+                        );
+                      }}
+                    >
+                      Deshacer importación
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
-            <div className={styles.field}>
-              <label htmlFor={`${prefix}-file`}>Cargar un borrador JSON</label>
-              <input
-                id={`${prefix}-file`}
-                name="draft-file"
-                type="file"
-                accept="application/json,.json"
-                onChange={(event) => {
-                  void importDraft(event.target.files?.[0]);
-                  event.target.value = "";
-                }}
-              />
+              <div className={styles.field}>
+                <label htmlFor={`${prefix}-file`}>
+                  Cargar un borrador JSON
+                </label>
+                <input
+                  id={`${prefix}-file`}
+                  name="draft-file"
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(event) => {
+                    void importDraft(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+              </div>
             </div>
           </details>
         </fieldset>
