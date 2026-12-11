@@ -12,18 +12,18 @@ Implementación del 17 de noviembre de 2026, según [DEC-007](./DECISIONES.md#de
 | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/features/articles/model.ts`, `validation.ts`, `content.ts` | Documento tipado, límites, validación de borrador/publicación, fechas y resumen compartible.                                                 |
 | `cafecito.ts`                                                   | Reconocer el botón o enlace admitido, validar el destino y conservar únicamente su identificador de perfil. Nunca ejecutar el código pegado. |
-| `article-editor.tsx` y editores de bloques, agenda y tabla      | Edición, opciones de presentación, vista previa e importación/exportación de un borrador JSON local.                                         |
+| `article-editor.tsx` y editores de bloques, agenda y tabla      | Edición, opciones de presentación, vista previa e importación de borradores JSON anteriores.                                                 |
 | `actions.ts`, `mutation.ts`, `repository.ts`, `config.ts`       | Validación en servidor, sesión, RPC, consultas, activación explícita, errores y actualización de vistas.                                     |
 | `db-contract.ts` y `202611170010_articles.sql`                  | Contrato de datos, reglas SQL, RLS, transacciones y permisos. La migración depende de las migraciones comunitarias anteriores.               |
 
-| Ruta                                                                 | Uso                                                                                                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `/articulos` y `/articulos/[id]`                                     | Lista paginada y lectura de la última versión publicada.                                                                  |
-| `/articulos/autores/[id]`                                            | Firma editorial y artículos públicos del autor.                                                                           |
-| `/articulos/nuevo`                                                   | Preparación de un artículo o agenda; sin conexión habilitada permite trabajar con un archivo local, sin simular un envío. |
-| `/cuenta/perfil-autor`                                               | Nombre público y configuración de Cafecito.                                                                               |
-| `/cuenta/articulos` y `/cuenta/articulos/[id]`                       | Borradores propios, envío a revisión, edición, historial, recuperación y retiro.                                          |
-| `/comunidad/revisar/articulos` y `/comunidad/revisar/articulos/[id]` | Revisión de artículos, destinos de Cafecito y reportes; requieren moderación.                                             |
+| Ruta                                                                 | Uso                                                                                                                   |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `/articulos` y `/articulos/[id]`                                     | Lista paginada y lectura de la última versión publicada.                                                              |
+| `/articulos/autores/[id]`                                            | Firma editorial y artículos públicos del autor.                                                                       |
+| `/articulos/nuevo`                                                   | Preparación de un artículo o agenda. El guardado en la cuenta requiere iniciar sesión y tener el servicio habilitado. |
+| `/cuenta/perfil-autor`                                               | Nombre público y configuración de Cafecito.                                                                           |
+| `/cuenta/articulos` y `/cuenta/articulos/[id]`                       | Borradores propios, envío a revisión, edición, historial, recuperación y retiro.                                      |
+| `/comunidad/revisar/articulos` y `/comunidad/revisar/articulos/[id]` | Revisión de artículos, destinos de Cafecito y reportes; requieren moderación.                                         |
 
 La firma editorial y el perfil profesional tienen propósitos distintos y comparten la misma cuenta de autenticación. No se crea una segunda cuenta para publicar artículos.
 
@@ -31,7 +31,11 @@ La firma editorial y el perfil profesional tienen propósitos distintos y compar
 
 En `/articulos/nuevo`, el título y el texto están listos para escribir. **Agregar contenido** permite insertar más texto, subtítulos, listas, recuadros, enlaces, videos o tablas. El primer párrafo se incorpora al documento al escribir. Así, una agenda puede empezar con sus fechas y fuentes, y un artículo puede empezar con una lista. El editor de `/cuenta/articulos/[id]` usa la misma representación y respeta el orden de los contenidos guardados.
 
-**Agenda con fechas** abre la edición de fechas y fuentes. La categoría, la ubicación, la vigencia, el resumen y la presentación se ajustan debajo del contenido. Con sesión se puede guardar el borrador en la cuenta y luego enviarlo a revisión. Sin sesión, **Descargar borrador** conserva una copia que se puede retomar desde **Importar un borrador**.
+**Agenda con fechas** abre la edición de fechas y fuentes. La categoría, la ubicación, la vigencia, el resumen y la presentación se ajustan debajo del contenido. Con sesión se puede guardar el borrador en la cuenta y luego enviarlo a revisión. Sin sesión se puede escribir y ver la vista previa. El contenido se pierde al salir o recargar.
+
+El editor dejó de ofrecer descargas. **Importar un borrador anterior** conserva la compatibilidad con archivos JSON de formato `autismo.ar/article`, versión 1. El navegador valida el archivo y permite deshacer la importación. Para conservar los cambios hay que guardar el borrador en la cuenta.
+
+La primera entrega de este editor se verificó en [test](https://github.com/prcamacho/autismo.ar/pull/27) y [producción](https://github.com/prcamacho/autismo.ar/pull/28). Al retirar la descarga el 11/12/2026 se comprobó en Chrome local a 390 y 1280 px, en ambos temas, la vista previa, la importación de un archivo anterior, la opción de deshacer y la conservación del texto al rechazar un archivo inválido. Se probaron la página anónima y el componente aislado con permiso de guardado simulado.
 
 El diseño toma como referencia los pedidos de título y relato de dos comunidades y la inserción de elementos durante la escritura en WordPress. [Autisticana](https://autisticana.org/contact-us/) · [Disability Insider](https://disabilityinsider.com/submit-story/) · [Editor de WordPress](https://wordpress.com/support/courses/create-your-blog/create-blog-posts/).
 
@@ -104,7 +108,7 @@ El consumo adicional corresponde a documentos y versiones en PostgreSQL, consult
 
 Las consultas emiten `articles.query.failed` con el código técnico o `articles.query.unavailable`; las escrituras inesperadas emiten `articles.write.failed` o `articles.write.unavailable`. No registran correos, códigos de acceso, contenido del artículo ni fragmentos de Cafecito. Los errores esperados, como `STALE_VERSION`, `RATE_LIMIT`, `SELF_REVIEW`, `PROFILE_REQUIRED` e `INCOMPLETE_ARTICLE`, se traducen a mensajes útiles. Estos eventos de servidor no constituyen alertas externas ni cobertura completa del navegador.
 
-Ante un guardado incierto, conservar el texto o descargar el borrador y comprobar Mis artículos antes de repetir la operación. Ante una revisión obsoleta, descargar los cambios locales, recargar y reconciliar; no sobrescribir la nueva versión. El archivo JSON no se envía al importar y su descarga no equivale a un guardado en la cuenta. El editor conserva el trabajo en memoria durante la sesión; descargarlo antes de cerrar si todavía no está guardado.
+Ante un guardado incierto, copiar el texto pendiente antes de salir del editor y comprobar Mis artículos antes de repetir la operación. Ante una revisión obsoleta, copiar los cambios, recargar y compararlos con la versión guardada. Recuperar una versión del historial reemplaza el borrador de la cuenta.
 
 Para recuperar contenido publicado, usar el historial y una nueva revisión. Para un fallo de despliegue, recuperar el código verificado y revisar la configuración del entorno; volver atrás el código no revierte una migración ni restaura datos. La restauración de una copia de la base y el corte de permisos directos requieren procedimientos operativos propios, todavía no acreditados por las pruebas locales de artículos.
 
