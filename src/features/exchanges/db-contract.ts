@@ -65,6 +65,20 @@ export type ConversationRow = {
   updated_at: string;
   deletion_warning_at: string | null;
 };
+/** The related listing is present only while the viewer can read it. */
+export type ConversationSummary = Pick<
+  ConversationRow,
+  | "id"
+  | "listing_id"
+  | "status"
+  | "created_at"
+  | "updated_at"
+  | "deletion_warning_at"
+> & {
+  is_sender: boolean;
+  blocked: boolean;
+  listing_title: string | null;
+};
 export type MessageRow = {
   id: string;
   conversation_id: string;
@@ -159,6 +173,10 @@ export type ExchangeFunctions = {
   exchange_request: Fn<
     { p_listing: string; p_body: string; p_nonce: string },
     string
+  >;
+  exchange_inbox: Fn<
+    { p_page: number; p_conversation?: string },
+    ConversationSummary[]
   >;
   exchange_respond: Fn<{ p_id: string; p_decision: "accepted" | "rejected" }>;
   exchange_send: Fn<

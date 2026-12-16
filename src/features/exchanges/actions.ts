@@ -1,7 +1,9 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { unstable_rethrow } from "next/navigation";
+import { cookies } from "next/headers";
+import { redirect, RedirectType, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/result";
 import { getPlaces } from "@/features/locations/catalog";
@@ -21,6 +23,7 @@ import {
   messageSchema,
 } from "./validation";
 import { removeProfilePhoto, uploadProfilePhoto } from "./photos";
+import { LISTING_REMOVAL_COOKIE } from "./listing-management";
 
 const errors: Record<string, string> = {
   AUTH_REQUIRED: "Ingresá a tu cuenta para continuar.",
@@ -261,10 +264,25 @@ export async function changeListingState(_: ActionResult, form: FormData) {
     })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid();
-  return perform("exchange_listing_state", {
+  if (parsed.data.state === "delete" && form.get("confirm") !== "on")
+    return invalid("Confirmá que querés eliminar esta publicación.");
+  const result = await perform("exchange_listing_state", {
     p_id: parsed.data.id,
     p_state: parsed.data.state,
   });
+  if (!result.ok || parsed.data.state !== "delete") return result;
+  // Revalidation removes the editor itself. Redirect here, before rendering it
+  // again, with a short-lived receipt unrelated to any account or listing ID.
+  const path = "/busquedas/mis-publicaciones";
+  const receipt = randomUUID();
+  (await cookies()).set(LISTING_REMOVAL_COOKIE, receipt, {
+    path,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https:"),
+    maxAge: 30,
+  });
+  redirect(`${path}?eliminada=${receipt}`, RedirectType.replace);
 }
 export async function moderateEntry(_: ActionResult, form: FormData) {
   const parsed = z
@@ -373,6 +391,7 @@ export async function deleteExchangeAccount(_: ActionResult, form: FormData) {
   if (form.get("confirmation") !== "ELIMINAR MI CUENTA")
     return invalid("Escribí ELIMINAR MI CUENTA para confirmar.");
   const result = await perform("exchange_delete_account", {});
+  if (result.ok) revalidatePath("/cuenta");
   return result.ok
     ? {
         ...result,

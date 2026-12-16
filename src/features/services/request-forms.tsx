@@ -60,7 +60,7 @@ export function CatalogReviewForm({
   request,
   services,
 }: {
-  request: CatalogRequest;
+  request: Pick<CatalogRequest, "id" | "requested_name" | "source_url">;
   services: Service[];
 }) {
   const [decision, setDecision] = useState("existing");

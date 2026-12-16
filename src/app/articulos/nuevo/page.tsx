@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getViewer } from "@/features/auth/session";
+import { AccountLink } from "@/features/auth/account-link";
 import { getArticleStatus } from "@/features/articles/config";
 import { getOwnProfile } from "@/features/articles/repository";
 import {
@@ -34,9 +35,9 @@ export default async function NewArticlePage() {
             {status === "ready" && (
               <>
                 Para guardar el borrador,{" "}
-                <Link href="/cuenta" className="text-link">
+                <AccountLink className="text-link">
                   ingresá con tu correo
-                </Link>{" "}
+                </AccountLink>{" "}
                 antes de escribir.{" "}
               </>
             )}

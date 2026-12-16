@@ -38,21 +38,22 @@ export function EnrollmentForm({
         required
         defaultChecked={enrolled}
       />
-      <CheckField
-        name="notifications"
-        label={
-          notificationsAvailable
-            ? "Quiero recibir avisos agrupados por correo cuando tenga novedades."
-            : "Recibir avisos agrupados por correo (no disponibles por ahora)."
-        }
-        defaultChecked={notifications}
-        disabled={!notificationsAvailable && !notifications}
-        aria-describedby={notificationHelpId}
-      />
+      {(notificationsAvailable || notifications) && (
+        <CheckField
+          name="notifications"
+          label={
+            notificationsAvailable
+              ? "Quiero recibir avisos agrupados por correo cuando tenga novedades."
+              : "Recibir avisos agrupados por correo (no disponibles por ahora)."
+          }
+          defaultChecked={notifications}
+          aria-describedby={notificationHelpId}
+        />
+      )}
       <p className={styles.meta} id={notificationHelpId}>
         {notificationsAvailable
           ? "Las novedades siempre estarán en tu bandeja. El correo es opcional y no incluye el contenido de los mensajes."
-          : "Por ahora no enviamos avisos por correo. Revisá las novedades en tu bandeja."}
+          : "Consultá las novedades en Mis mensajes. Por ahora no enviamos avisos por correo."}
         {!notificationsAvailable &&
           notifications &&
           " Tu preferencia sigue guardada; podés desmarcarla para cancelar los avisos."}
@@ -65,10 +66,12 @@ export function ProfileForm({
   profile,
   disabled,
   photosAvailable,
+  forOffer = false,
 }: {
   profile: ProfileRow | null;
   disabled: boolean;
   photosAvailable: boolean;
+  forOffer?: boolean;
 }) {
   const data = profile?.data;
   return (
@@ -77,7 +80,7 @@ export function ProfileForm({
       legend="Tu presentación profesional"
       label="Guardar y enviar a revisión"
       disabled={disabled}
-      successHref="/busquedas/perfil"
+      successHref={forOffer ? undefined : "/busquedas/perfil"}
     >
       <input type="hidden" name="version" value={profile?.version ?? 0} />
       <p className={styles.meta}>
@@ -169,7 +172,12 @@ export function ProfileForm({
       )}
       <CheckField
         name="isPublic"
-        label="Quiero que mi perfil profesional sea público cuando se apruebe."
+        required={forOffer}
+        label={
+          forOffer
+            ? "Quiero que mi perfil sea público cuando se apruebe. Es necesario para ofrecer disponibilidad."
+            : "Quiero que mi perfil profesional sea público cuando se apruebe."
+        }
         defaultChecked={profile?.is_public ?? false}
       />
       <p className={styles.meta}>

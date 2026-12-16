@@ -11,6 +11,12 @@ El módulo `src/features/locations` incorpora **4.027 ubicaciones** y **529 depa
 
 Los IDs tienen espacio de nombres: `georef:<id oficial>` para localidades y departamentos, `caba:<id oficial>` para barrios. Una localidad homónima conserva su ID propio, provincia y departamento. PBA ofrece 135 partidos. Las agrupaciones informales como AMBA o «Zona oeste» no se infieren ni se presentan como divisiones oficiales en este catálogo.
 
+## Localidades y entidades homónimas
+
+El 16/12/2026 se contrastaron los pares del catálogo con [GeoRef](https://apis.datos.gob.ar/georef/api/v2.0/localidades?max=5000) y el [marco geoestadístico del INDEC](https://www.indec.gob.ar/ftp/cuadros/geoestadistica/marco_geoestadistico_nacional.pdf#page=5). Por ejemplo, [Salta en Capital](https://apis.datos.gob.ar/georef/api/v2.0/localidades?provincia=66&departamento=66028&nombre=Salta&exacto=true&campos=completo) corresponde a la localidad censal `georef:66028050` y a la entidad `georef:6602805003`.
+
+`catalog.ts` distingue 105 pares en el conjunto actual. Requiere que la entidad tenga como prefijo los ocho dígitos de la localidad censal y coincidan el departamento y el nombre. Resuelve la distinción antes de limitar los resultados. `labels.ts` agrega la aclaración al mostrar la opción y explica que una entidad es parte de una localidad censal. Cada selección conserva su ID y puede devolver resultados diferentes. `tests/locations.test.ts` comprueba los pares y las etiquetas.
+
 ## Contrato y límites
 
 - `model.ts` contiene únicamente los tipos `Place`, `Department` y `PlaceSearch`; los componentes de navegador pueden importarlos con `import type`.

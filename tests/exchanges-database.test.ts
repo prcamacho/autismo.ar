@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { applyMigrations } from "./helpers/migrations";
 import type { ProfileData, ListingData } from "../src/features/exchanges/model";
+import type { ConversationSummary } from "../src/features/exchanges/db-contract";
 
 const professional = "71000000-0000-4000-8000-000000000001";
 const family = "71000000-0000-4000-8000-000000000002";
@@ -118,6 +119,15 @@ test("exchanges protect publications, private contact, quotas, moderation and de
     let requestId = "";
     let conversation = "";
     let reportId = "";
+
+    async function inbox(id: string | null = null, page = 1) {
+      return (
+        await db.query<ConversationSummary>(
+          "select * from public.exchange_inbox($1,$2)",
+          [page, id],
+        )
+      ).rows;
+    }
 
     await t.test(
       "requires adult acknowledgement and never trusts client identity or arbitrary fields",
@@ -382,6 +392,8 @@ test("exchanges protect publications, private contact, quotas, moderation and de
         );
         for (const id of [outsider, moderator]) {
           await as(id);
+          assert.deepEqual(await inbox(), []);
+          assert.deepEqual(await inbox(conversation), []);
           assert.equal(
             (await db.query("select * from public.exchange_conversations")).rows
               .length,
@@ -401,8 +413,28 @@ test("exchanges protect publications, private contact, quotas, moderation and de
           );
         }
         await as(professional);
+        const [received] = await inbox();
+        assert.equal(received.id, conversation);
+        assert.equal(received.is_sender, false);
+        assert.equal(received.status, "pending");
+        assert.equal(received.blocked, false);
         await scalar("public.exchange_respond($1,'accepted')", [conversation]);
         await as(family);
+        const [sent] = await inbox(conversation);
+        assert.equal(sent.is_sender, true);
+        assert.equal(sent.status, "accepted");
+        assert.equal(sent.listing_id, offerId);
+        assert.equal(sent.listing_title, received.listing_title);
+        assert.ok(sent.listing_title);
+        for (const key of [
+          "sender_id",
+          "recipient_id",
+          "nonce",
+          "body",
+          "review_note",
+        ])
+          assert.equal(key in sent, false);
+        assert.deepEqual(await inbox(null, 2), []);
         const messageNonce = nonce();
         const message = await scalar(
           "public.exchange_send($1,'Mensaje sintético aceptado',$2)",
@@ -428,6 +460,7 @@ test("exchanges protect publications, private contact, quotas, moderation and de
           2,
         );
         await as(null, "anon");
+        await assert.rejects(inbox(), /permission denied/);
         await assert.rejects(
           scalar("public.exchange_send($1,'Sin cuenta',$2)", [
             conversation,
@@ -455,6 +488,10 @@ test("exchanges protect publications, private contact, quotas, moderation and de
           /LISTING_UNAVAILABLE/,
         );
         await as(family);
+        const [expired] = await inbox();
+        assert.equal(expired.id, conversation);
+        assert.equal(expired.listing_title, null);
+        assert.equal(expired.listing_id, null);
         await scalar(
           "public.exchange_send($1,'Podemos continuar una conversación aceptada',$2)",
           [conversation, nonce()],
@@ -515,7 +552,16 @@ test("exchanges protect publications, private contact, quotas, moderation and de
     await t.test(
       "blocking stops messages and new contacts across listings, reports reveal only submitted evidence",
       async () => {
+        await as(professional);
+        const reverse = await scalar(
+          "public.exchange_request($1,'Contacto de prueba en sentido inverso',$2)",
+          [requestId, nonce()],
+        );
         await as(family);
+        await scalar("public.exchange_respond($1,'rejected')", [reverse]);
+        const [rejected] = await inbox(reverse);
+        assert.equal(rejected.status, "rejected");
+        assert.equal(rejected.blocked, false);
         reportId = await scalar(
           "public.exchange_report('conversation',$1,'Reporte sintético para comprobar acceso restringido')",
           [conversation],
@@ -523,6 +569,10 @@ test("exchanges protect publications, private contact, quotas, moderation and de
         await scalar("public.exchange_block($1)", [conversation]);
         for (const id of [family, professional]) {
           await as(id);
+          const conversations = await inbox();
+          assert.equal(conversations.length, 2);
+          assert.ok(conversations.every((row) => row.blocked));
+          assert.equal((await inbox(conversation))[0].blocked, true);
           assert.equal(
             (await db.query("select * from public.exchange_blocks")).rows
               .length,
@@ -595,6 +645,7 @@ test("exchanges protect publications, private contact, quotas, moderation and de
             "public.exchange_request($1,'Contacto sintético de cuota',$2)",
             [targets[index], nonce()],
           );
+        assert.ok((await inbox()).every((row) => !row.blocked));
         await assert.rejects(
           scalar("public.exchange_request($1,'Supera la cuota diaria',$2)", [
             targets[5],

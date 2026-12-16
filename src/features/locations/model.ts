@@ -6,6 +6,8 @@ export type Place = Readonly<{
   department: string;
   name: string;
   kind: "locality" | "neighborhood";
+  /** Only for a census locality and its namesake entity in one department. */
+  distinction?: "census" | "entity";
 }>;
 
 export type Department = Readonly<{

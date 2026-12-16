@@ -35,6 +35,7 @@ export function ListingForm({
   kind,
   listing,
   initialPlaces,
+  initialProvince,
   disabled,
   nonce,
   services,
@@ -43,6 +44,7 @@ export function ListingForm({
   kind: ListingKind;
   listing?: ListingView;
   initialPlaces: Place[];
+  initialProvince?: string;
   disabled: boolean;
   nonce: string;
   services: Service[];
@@ -163,7 +165,7 @@ export function ListingForm({
         label="Aclaraciones (opcional)"
         maxLength={1500}
         defaultValue={data?.description}
-        help="Usá el contacto privado para conversar. No publiques teléfonos, correos ni documentación personal o médica."
+        help="Hasta 1.500 caracteres. No incluyas teléfonos, correos, enlaces ni documentación personal o médica."
       />
       <fieldset className={styles.fieldset}>
         <legend>
@@ -171,7 +173,10 @@ export function ListingForm({
             ? "Dónde ofrecés tus servicios"
             : "Dónde necesitás el servicio"}
         </legend>
-        <LocationPicker initialPlaces={initialPlaces} />
+        <LocationPicker
+          initialPlaces={initialPlaces}
+          initialProvince={initialProvince}
+        />
       </fieldset>
       <RadioChoices
         name="modality"
@@ -253,9 +258,9 @@ export function ListingForm({
         {offering
           ? "La disponibilidad vence a los 60 días sin reconfirmación."
           : "La búsqueda se pausa a los 30 días si no la renovás."}{" "}
-        Podés pausarla o cerrarla antes. Los cambios de contenido pasan por
-        revisión; los cambios de días, turnos o disponibilidad no requieren
-        rehacer la presentación.
+        Después de la aprobación, podés pausarla o cerrarla. Los cambios de
+        contenido pasan por revisión. Podés actualizar días, turnos o
+        disponibilidad sin repetir ese paso.
       </p>
     </MutationForm>
   );

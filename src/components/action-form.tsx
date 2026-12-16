@@ -1,6 +1,11 @@
 "use client";
 
-import { useActionState, startTransition, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  startTransition,
+  type ReactNode,
+} from "react";
 import type { ActionResult } from "@/lib/result";
 import styles from "./ui.module.css";
 
@@ -8,12 +13,19 @@ export function ActionForm({
   action,
   children,
   label,
+  secondary,
+  onSuccess,
 }: {
   action: (previous: ActionResult, form: FormData) => Promise<ActionResult>;
   children: ReactNode;
   label: string;
+  secondary?: ReactNode;
+  onSuccess?: () => void;
 }) {
   const [state, dispatch, pending] = useActionState(action, {});
+  useEffect(() => {
+    if (state.ok) onSuccess?.();
+  }, [state, onSuccess]);
   return (
     <form
       className={styles.form}
@@ -30,10 +42,11 @@ export function ActionForm({
       <fieldset disabled={pending} className={styles.stack}>
         <legend className="sr-only">{label}</legend>
         {children}
-        <div>
+        <div className={styles.actions}>
           <button className="button" type="submit">
             {pending ? "Guardando…" : label}
           </button>
+          {secondary}
         </div>
       </fieldset>
       <div aria-live="polite">

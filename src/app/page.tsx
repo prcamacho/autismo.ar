@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 import { SearchForm } from "@/features/services/search-form";
 import {
-  HomeDirectoryLink,
-  HomeSearchLocationProvider,
-} from "@/features/services/home-search-location";
+  SearchLink,
+  SearchSelectionProvider,
+} from "@/features/services/search-selection";
 import { getServiceCatalog } from "@/features/services/repository";
 import { CommunityArt } from "@/components/community-art";
 import { categories } from "@/lib/catalog";
@@ -33,7 +33,7 @@ export default async function Home() {
   await connection();
   const catalog = await getServiceCatalog();
   return (
-    <HomeSearchLocationProvider>
+    <SearchSelectionProvider>
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
@@ -75,17 +75,18 @@ export default async function Home() {
             </h2>
             <p>Consultá fichas de servicios, instituciones y redes de apoyo.</p>
           </div>
-          <HomeDirectoryLink className="text-link">
+          <SearchLink pathname="/directorio" className="text-link">
             Directorio <ArrowRight size={17} aria-hidden="true" />
-          </HomeDirectoryLink>
+          </SearchLink>
         </div>
         <div className="category-grid">
           {categories.map((category, index) => {
             const Icon = categoryIcons[category.id];
             return (
-              <HomeDirectoryLink
+              <SearchLink
+                pathname="/directorio"
                 className={`category-card category-${index}`}
-                category={category.id}
+                query={{ categoria: category.id }}
                 key={category.id}
               >
                 <span className="icon-box">
@@ -100,7 +101,7 @@ export default async function Home() {
                   size={20}
                   aria-hidden="true"
                 />
-              </HomeDirectoryLink>
+              </SearchLink>
             );
           })}
         </div>
@@ -123,6 +124,6 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-    </HomeSearchLocationProvider>
+    </SearchSelectionProvider>
   );
 }

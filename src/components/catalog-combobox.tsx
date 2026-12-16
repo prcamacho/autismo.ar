@@ -10,7 +10,12 @@ import {
 import { Check, Search, X } from "lucide-react";
 import styles from "./catalog-combobox.module.css";
 
-export type ComboOption = { id: string; name: string; approximate?: boolean };
+export type ComboOption = {
+  id: string;
+  name: string;
+  approximate?: boolean;
+  hint?: string;
+};
 const subscribe = () => () => {};
 const hydratedSnapshot = () => true;
 const serverSnapshot = () => false;
@@ -60,6 +65,8 @@ export function CatalogCombobox({
   const [announcement, setAnnouncement] = useState("");
   const shown = options.slice(0, 8);
   const expanded = open && !disabled;
+  const hint =
+    expanded && !loading && !error && shown.find((option) => option.hint)?.hint;
   const message = "Elegí una opción de la lista.";
   useEffect(() => {
     input.current?.setCustomValidity(
@@ -125,7 +132,13 @@ export function CatalogCombobox({
           }
           aria-invalid={invalid || undefined}
           aria-describedby={
-            invalid ? `${id}-invalid` : error ? `${id}-error` : undefined
+            invalid
+              ? `${id}-invalid`
+              : error
+                ? `${id}-error`
+                : hint
+                  ? `${id}-hint`
+                  : undefined
           }
           value={query}
           required={required}
@@ -233,6 +246,11 @@ export function CatalogCombobox({
                 </li>
               ))}
           </ul>
+          {hint && (
+            <p id={`${id}-hint`} className={styles.note}>
+              {hint}
+            </p>
+          )}
           {!loading && !error && shown.length === 0 && (
             <p className={styles.note}>{emptyText}</p>
           )}

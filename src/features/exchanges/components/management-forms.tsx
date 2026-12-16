@@ -24,9 +24,6 @@ export function ListingStateForm({
       key={`${id}:${state}`}
       legend={labels[state]}
       label={labels[state]}
-      successHref={
-        state === "delete" ? "/busquedas/mis-publicaciones" : undefined
-      }
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="state" value={state} />

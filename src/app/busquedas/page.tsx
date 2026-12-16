@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import {
+  SearchLink,
+  SearchSelectionProvider,
+} from "@/features/services/search-selection";
 import { Pagination } from "@/components/pagination";
 import { PageIntro } from "@/components/page-intro";
 import { readPage } from "@/lib/pagination";
@@ -18,6 +21,7 @@ import {
   privateMetadata,
 } from "@/features/exchanges/components/shared";
 import { SearchForm } from "@/features/services/search-form";
+import { DeletionPending } from "@/features/exchanges/components/participation-notice";
 import { getServiceCatalog } from "@/features/services/repository";
 import { getProvinceName } from "@/lib/geography";
 import styles from "@/features/exchanges/exchanges.module.css";
@@ -91,72 +95,89 @@ export default async function SearchesPage({
       <PageIntro
         eyebrow="Búsquedas"
         title="Avisos"
-        description="Consultá disponibilidad profesional y pedidos de apoyo. También podés publicar tu propio aviso."
+        description={
+          context.deletionPending
+            ? "Consultá disponibilidad profesional y pedidos de apoyo."
+            : "Consultá disponibilidad profesional y pedidos de apoyo. También podés publicar tu propio aviso."
+        }
       />
       <section className="section-small container" aria-label="Buscar avisos">
-        <SearchForm
+        <SearchSelectionProvider
           key={href}
-          services={catalog.data}
-          status={catalog.status}
           initialService={service}
-          initialKind={kind}
           initialProvince={province}
           initialPlace={selectedPlaces[0] ?? null}
-          required={false}
-          view="listings"
-          modality={modality}
-          availability={availability}
-        />
-        <div className={`${styles.stack} ${styles.searchResults}`}>
-          <div className={styles.actions}>
-            <Link href="/busquedas/nueva?tipo=request" className="button">
-              Publicar una búsqueda
-            </Link>
-            <Link
-              href="/busquedas/nueva?tipo=offer"
-              className="button button-secondary"
-            >
-              Publicar disponibilidad
-            </Link>
-          </div>
-          <h2>
-            {kind === "request"
-              ? "Solicitudes de apoyo"
-              : "Avisos de disponibilidad"}
-          </h2>
-          {invalidFilters && (
-            <EmptyPanel title="Elegí opciones válidas del catálogo">
-              <p>
-                Seleccioná el servicio y la ubicación en el formulario para
-                buscar.
-              </p>
-            </EmptyPanel>
-          )}
-          <ExchangeNotice status={result.status} />
-          {restricted && context.status === "ready" ? (
-            <SignInNotice />
-          ) : !invalidFilters &&
-            result.status === "ready" &&
-            result.data.length === 0 ? (
-            <EmptyPanel title="Todavía no hay publicaciones para esta búsqueda">
-              <p>
-                Probá con otra zona o servicio. También podés publicar una
-                búsqueda o tu disponibilidad.
-              </p>
-            </EmptyPanel>
-          ) : null}
-          <div className={styles.cards}>
-            {result.data.slice(0, EXCHANGE_LIMITS.pageSize).map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
-            ))}
-          </div>
-          <Pagination
-            page={page}
-            hasMore={result.data.length > EXCHANGE_LIMITS.pageSize}
-            href={href}
+        >
+          <SearchForm
+            services={catalog.data}
+            status={catalog.status}
+            initialKind={kind}
+            required={false}
+            view="listings"
+            modality={modality}
+            availability={availability}
           />
-          <ExchangeNav current="/busquedas" />
-        </div>
+          <div className={`${styles.stack} ${styles.searchResults}`}>
+            {context.deletionPending ? (
+              <DeletionPending />
+            ) : (
+              <div className={styles.actions}>
+                <SearchLink
+                  pathname="/busquedas/nueva"
+                  query={{ tipo: "request" }}
+                  className="button"
+                >
+                  Publicar una búsqueda
+                </SearchLink>
+                <SearchLink
+                  pathname="/busquedas/nueva"
+                  query={{ tipo: "offer" }}
+                  className="button button-secondary"
+                >
+                  Publicar disponibilidad
+                </SearchLink>
+              </div>
+            )}
+            <h2>
+              {kind === "request"
+                ? "Solicitudes de apoyo"
+                : "Avisos de disponibilidad"}
+            </h2>
+            {invalidFilters && (
+              <EmptyPanel title="Elegí opciones válidas del catálogo">
+                <p>
+                  Seleccioná el servicio y la ubicación en el formulario para
+                  buscar.
+                </p>
+              </EmptyPanel>
+            )}
+            <ExchangeNotice status={result.status} />
+            {restricted && context.status === "ready" ? (
+              <SignInNotice />
+            ) : !invalidFilters &&
+              result.status === "ready" &&
+              result.data.length === 0 ? (
+              <EmptyPanel title="Todavía no hay publicaciones para esta búsqueda">
+                <p>
+                  Probá con otra zona o servicio.
+                  {!context.deletionPending &&
+                    " También podés publicar una búsqueda o tu disponibilidad."}
+                </p>
+              </EmptyPanel>
+            ) : null}
+            <div className={styles.cards}>
+              {result.data.slice(0, EXCHANGE_LIMITS.pageSize).map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
+            <Pagination
+              page={page}
+              hasMore={result.data.length > EXCHANGE_LIMITS.pageSize}
+              href={href}
+            />
+            <ExchangeNav current="/busquedas" />
+          </div>
+        </SearchSelectionProvider>
       </section>
     </>
   );

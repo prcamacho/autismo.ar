@@ -4,8 +4,14 @@ import { Info } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageIntro } from "@/components/page-intro";
 import { SearchForm } from "@/features/services/search-form";
+import { searchHref } from "@/features/services/search-href";
+import {
+  SearchLink,
+  SearchSelectionProvider,
+} from "@/features/services/search-selection";
 import { getServiceCatalog } from "@/features/services/repository";
 import { getPlaces } from "@/features/locations/catalog";
+import { placeDisplayName } from "@/features/locations/labels";
 import { categories } from "@/lib/catalog";
 import { getProvinceName } from "@/lib/geography";
 import { findCatalogResources } from "@/features/resources/repository";
@@ -49,7 +55,7 @@ export default async function DirectoryPage({
   } catch {}
   const category = firstValue(params.categoria);
   const province = firstValue(params.province ?? params.provincia);
-  const locality = selectedPlace?.name ?? "";
+  const locality = selectedPlace ? placeDisplayName(selectedPlace) : "";
   const age = firstValue(params.edad);
   const page = readPage(params.pagina);
   const activeCategory = categories.find((item) => item.id === category);
@@ -88,15 +94,11 @@ export default async function DirectoryPage({
       : provinceName
     : "todo el país";
 
-  function categoryHref(nextCategory?: string, nextAge = age): string {
-    const filters = new URLSearchParams();
-    if (service) filters.set("service", service);
-    if (nextCategory) filters.set("categoria", nextCategory);
-    if (province) filters.set("province", province);
-    if (place) filters.set("place", place);
-    if (nextAge) filters.set("edad", nextAge);
-    return filters.size ? `/directorio?${filters.toString()}` : "/directorio";
-  }
+  const resultsHref = searchHref(
+    "/directorio",
+    { service, province, place: selectedPlace },
+    { categoria: category, edad: age },
+  );
 
   const contributionParams = new URLSearchParams();
   if (activeCategory) contributionParams.set("categoria", activeCategory.id);
@@ -131,56 +133,63 @@ export default async function DirectoryPage({
         description="Consultá fichas de profesionales, centros y redes de apoyo. Para encontrar cupos o pedidos de apoyo, elegí Avisos."
       />
       <section className="section-small container" aria-label="Buscar recursos">
-        <SearchForm
+        <SearchSelectionProvider
           key={JSON.stringify({ service, province, place, category, age })}
-          services={catalog.data}
-          status={catalog.status}
           initialService={service}
           initialProvince={province}
           initialPlace={selectedPlace}
-          view="directory"
-          category={category}
-          age={age}
-          required={false}
-        />
-        <nav className="chips" aria-label="Filtrar por categoría">
-          <Link
-            href={categoryHref()}
-            className={`chip${!category ? " is-active" : ""}`}
-            aria-current={!category ? "page" : undefined}
-          >
-            Todas las categorías
-          </Link>
-          {categories.map((item) => (
-            <Link
-              key={item.id}
-              href={categoryHref(item.id)}
-              className={`chip${category === item.id ? " is-active" : ""}`}
-              aria-current={category === item.id ? "page" : undefined}
+        >
+          <SearchForm
+            services={catalog.data}
+            status={catalog.status}
+            view="directory"
+            category={category}
+            age={age}
+            required={false}
+          />
+          <nav className="chips" aria-label="Filtrar por categoría">
+            <SearchLink
+              pathname="/directorio"
+              query={{ edad: age }}
+              className={`chip${!category ? " is-active" : ""}`}
+              aria-current={!category ? "page" : undefined}
             >
-              {item.name}
-            </Link>
-          ))}
-        </nav>
-        <nav className="chips" aria-label="Filtrar por edades atendidas">
-          <Link
-            href={categoryHref(category, "")}
-            className={`chip${!age ? " is-active" : ""}`}
-            aria-current={!age ? "page" : undefined}
-          >
-            Todas las edades
-          </Link>
-          {ageGroups.map((item) => (
-            <Link
-              key={item}
-              href={categoryHref(category, item)}
-              className={`chip${age === item ? " is-active" : ""}`}
-              aria-current={age === item ? "page" : undefined}
+              Todas las categorías
+            </SearchLink>
+            {categories.map((item) => (
+              <SearchLink
+                key={item.id}
+                pathname="/directorio"
+                query={{ categoria: item.id, edad: age }}
+                className={`chip${category === item.id ? " is-active" : ""}`}
+                aria-current={category === item.id ? "page" : undefined}
+              >
+                {item.name}
+              </SearchLink>
+            ))}
+          </nav>
+          <nav className="chips" aria-label="Filtrar por edades atendidas">
+            <SearchLink
+              pathname="/directorio"
+              query={{ categoria: category }}
+              className={`chip${!age ? " is-active" : ""}`}
+              aria-current={!age ? "page" : undefined}
             >
-              {item}
-            </Link>
-          ))}
-        </nav>
+              Todas las edades
+            </SearchLink>
+            {ageGroups.map((item) => (
+              <SearchLink
+                key={item}
+                pathname="/directorio"
+                query={{ categoria: category, edad: item }}
+                className={`chip${age === item ? " is-active" : ""}`}
+                aria-current={age === item ? "page" : undefined}
+              >
+                {item}
+              </SearchLink>
+            ))}
+          </nav>
+        </SearchSelectionProvider>
         <ConnectionNotice status={result.status} />
 
         <div className="results-header">
@@ -212,7 +221,7 @@ export default async function DirectoryPage({
         </div>
 
         {result.status === "unavailable" ? (
-          <Link href={categoryHref(category)} className="text-link">
+          <Link href={resultsHref} className="text-link">
             Volver a intentar
           </Link>
         ) : results.length === 0 ? (
@@ -232,7 +241,7 @@ export default async function DirectoryPage({
         <Pagination
           page={page}
           hasMore={result.data.length > PAGE_SIZE}
-          href={categoryHref(category)}
+          href={resultsHref}
         />
 
         <div className="notice">
