@@ -422,7 +422,7 @@
   .empty-state {
     padding: 35px 20px;
   }
-  .empty-state h2 {
+  .empty-state :is(h1, h2) {
     font-size: 25px;
   }
   .empty-state > p {

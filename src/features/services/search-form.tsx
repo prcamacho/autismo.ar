@@ -6,29 +6,19 @@ import { BookOpen, Megaphone, Search } from "lucide-react";
 import { PROVINCES } from "@/lib/geography";
 import { CatalogCombobox } from "@/components/catalog-combobox";
 import type { Place } from "@/features/locations/model";
+import {
+  namesakeHint,
+  placeDisplayName,
+  placeOptionLabel,
+} from "@/features/locations/labels";
 import type { Service } from "./model";
 import { ServicePicker } from "./service-picker";
-import { useHomeSearchLocation } from "./home-search-location";
+import { SearchLink, useSearchSelection } from "./search-selection";
 import styles from "./search-form.module.css";
 
 type SearchView = "directory" | "listings";
 
-function SearchViews({
-  view,
-  service,
-  province,
-  place,
-}: {
-  view: SearchView;
-  service: string;
-  province: string;
-  place: Place | null;
-}) {
-  const query: Record<string, string> = {};
-  if (service) query.service = service;
-  if (province) query.province = province;
-  if (province && place?.province === province) query.place = place.id;
-
+function SearchViews({ view }: { view: SearchView }) {
   return (
     <nav className={styles.views} aria-label="Vistas de Búsquedas">
       {(
@@ -48,9 +38,9 @@ function SearchViews({
             {content}
           </span>
         ) : (
-          <Link key={key} href={{ pathname, query }} prefetch={false}>
+          <SearchLink key={key} pathname={pathname}>
             {content}
-          </Link>
+          </SearchLink>
         );
       })}
     </nav>
@@ -74,7 +64,10 @@ export function PlacePicker({
 }) {
   const id = useId();
   const [selected, setSelected] = useState<Place | null>(initialPlace);
-  const [query, setQuery] = useState(initialPlace?.name ?? "");
+  const [query, setQuery] = useState(
+    initialPlace ? placeDisplayName(initialPlace) : "",
+  );
+  const term = selected?.name ?? query.replace(/·/g, " ");
   const [places, setPlaces] = useState<Place[]>(
     initialPlace ? [initialPlace] : [],
   );
@@ -89,7 +82,7 @@ export function PlacePicker({
       setError("");
       try {
         const response = await fetch(
-          `/api/ubicaciones?${new URLSearchParams({ province, q: query.replace(/·/g, " ") })}`,
+          `/api/ubicaciones?${new URLSearchParams({ province, q: term })}`,
           { signal: controller.signal },
         );
         if (!response.ok) throw new Error("locations");
@@ -107,7 +100,7 @@ export function PlacePicker({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [province, query, retry]);
+  }, [province, term, retry]);
   return (
     <>
       <div className={styles.field}>
@@ -150,11 +143,9 @@ export function PlacePicker({
           query={query}
           onQueryChange={setQuery}
           options={places.map((p) => ({
-            ...p,
-            name:
-              p.kind === "neighborhood"
-                ? p.name
-                : `${p.name} · ${p.department}`,
+            id: p.id,
+            name: placeOptionLabel(p),
+            hint: p.distinction ? namesakeHint : undefined,
           }))}
           onSelect={(option) => {
             const place = places.find((p) => p.id === option?.id) ?? null;
@@ -185,10 +176,7 @@ export function PlacePicker({
 export function SearchForm({
   services,
   status = "ready",
-  initialService = "",
   initialKind = "offer",
-  initialProvince = "",
-  initialPlace = null,
   view,
   category = "",
   age = "",
@@ -198,10 +186,7 @@ export function SearchForm({
 }: {
   services: Service[];
   status?: string;
-  initialService?: string;
   initialKind?: "offer" | "request";
-  initialProvince?: string;
-  initialPlace?: Place | null;
   view?: SearchView;
   category?: string;
   age?: string;
@@ -211,24 +196,22 @@ export function SearchForm({
 }) {
   const id = useId();
   const [kind, setKind] = useState(initialKind);
-  const [service, setService] = useState(initialService);
-  const homeLocation = useHomeSearchLocation();
+  const {
+    service,
+    setService,
+    province,
+    setProvince,
+    place,
+    setPlace,
+    updateFilter,
+  } = useSearchSelection();
   const router = useRouter();
-  const homeCatalogUnavailable = homeLocation !== null && status !== "ready";
-  const [filterProvince, setFilterProvince] = useState(initialProvince);
-  const [place, setPlace] = useState(initialPlace);
-  const province = homeLocation?.province ?? filterProvince;
+  const home = !view;
+  const homeCatalogUnavailable = home && status !== "ready";
   const directory = view === "directory";
   return (
     <>
-      {view && (
-        <SearchViews
-          view={view}
-          service={service}
-          province={province}
-          place={place}
-        />
-      )}
+      {view && <SearchViews view={view} />}
       <search>
         <form
           action={directory ? "/directorio" : "/busquedas"}
@@ -260,7 +243,10 @@ export function SearchForm({
                     name="tipo"
                     value={value}
                     checked={kind === value}
-                    onChange={() => setKind(value as "offer" | "request")}
+                    onChange={() => {
+                      setKind(value as "offer" | "request");
+                      updateFilter("tipo", value);
+                    }}
                   />
                   <label htmlFor={`${id}-${value}`}>{label}</label>
                 </div>
@@ -279,9 +265,9 @@ export function SearchForm({
               }
               required={required}
               disabled={homeCatalogUnavailable}
-              requestLink={homeLocation ? "no-match" : true}
+              requestLink={home ? "no-match" : true}
             >
-              {homeLocation &&
+              {home &&
                 (kind === "offer" ? (
                   <a
                     className={`text-link ${styles.browseLink}`}
@@ -290,23 +276,20 @@ export function SearchForm({
                     Explorar el directorio por categoría
                   </a>
                 ) : (
-                  <Link
+                  <SearchLink
                     className={`text-link ${styles.browseLink}`}
-                    href={{
-                      pathname: "/busquedas",
-                      query: { tipo: "request", ...homeLocation.query },
-                    }}
-                    prefetch={false}
+                    pathname="/busquedas"
+                    query={{ tipo: "request" }}
                   >
                     Ver solicitudes de apoyo
-                  </Link>
+                  </SearchLink>
                 ))}
             </ServicePicker>
             <PlacePicker
               province={province}
-              onProvinceChange={homeLocation?.setProvince ?? setFilterProvince}
-              onPlaceChange={homeLocation?.setPlace ?? setPlace}
-              initialPlace={initialPlace}
+              onProvinceChange={setProvince}
+              onPlaceChange={setPlace}
+              initialPlace={place}
             />
             <button
               type="submit"
@@ -319,7 +302,7 @@ export function SearchForm({
           {status !== "ready" && (
             <p className={styles.error} role="status">
               No pudimos cargar el catálogo.{" "}
-              {homeLocation ? (
+              {home ? (
                 <button
                   type="button"
                   className={styles.retry}
@@ -350,6 +333,9 @@ export function SearchForm({
                     id={`${id}-modality`}
                     name="modality"
                     defaultValue={modality}
+                    onChange={(event) =>
+                      updateFilter("modality", event.target.value)
+                    }
                   >
                     <option value="">Todas</option>
                     <option value="presencial">Presencial</option>
@@ -367,6 +353,9 @@ export function SearchForm({
                     id={`${id}-availability`}
                     name="availability"
                     defaultValue={availability}
+                    onChange={(event) =>
+                      updateFilter("availability", event.target.value)
+                    }
                   >
                     <option value="">Cualquiera</option>
                     <option value="available">Disponible</option>

@@ -1,65 +1,86 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { requestCode, verifyCode } from "./actions";
 import styles from "@/components/ui.module.css";
 
-export function SignInForm() {
+export function SignInForm({ destination }: { destination: string }) {
   const [email, setEmail] = useState("");
+  const [step, setStep] = useState<"initial" | "sent" | "manual" | "retry">(
+    "initial",
+  );
+  const address = useRef<HTMLInputElement>(null);
+  const token = useRef<HTMLInputElement>(null);
+  const verifying = step === "sent" || step === "manual";
+  useEffect(() => {
+    if (step === "initial") return;
+    if (step === "retry" || !address.current?.value) address.current?.focus();
+    else token.current?.focus();
+  }, [step]);
+
   return (
-    <div className={styles.stack}>
-      <ActionForm action={requestCode} label="Recibir un código">
+    <ActionForm
+      key={step}
+      action={verifying ? verifyCode : requestCode}
+      onSuccess={verifying ? undefined : () => setStep("sent")}
+      label={verifying ? "Ingresar a mi cuenta" : "Recibir un código"}
+      secondary={
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => setStep(verifying ? "retry" : "manual")}
+        >
+          {verifying
+            ? "Cambiar correo o pedir otro código"
+            : "Ya tengo el código"}
+        </button>
+      }
+    >
+      <input type="hidden" name="volver" value={destination} />
+      <div className="form-field">
+        <label htmlFor="email">Tu correo electrónico</label>
+        <input
+          ref={address}
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          required
+          readOnly={step === "sent"}
+          aria-describedby="email-help"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <p id="email-help" className={styles.meta}>
+          {step === "sent"
+            ? "Revisá tu correo e ingresá el código. También puede estar en spam."
+            : "Tu correo no se muestra en tus publicaciones."}
+        </p>
+      </div>
+      {verifying ? (
         <div className="form-field">
-          <label htmlFor="email">Tu correo electrónico</label>
+          <label htmlFor="token">Código del correo</label>
           <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            maxLength={254}
+            ref={token}
+            id="token"
+            name="token"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6,10}"
+            minLength={6}
+            maxLength={10}
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            aria-describedby="email-help"
           />
-          <p className={styles.meta}>
-            Se usa para ingresar. No se muestra en tus aportes.
-          </p>
         </div>
+      ) : (
         <div className={styles.hidden} aria-hidden="true">
           <label htmlFor="website">Dejá este campo vacío</label>
           <input name="website" id="website" tabIndex={-1} autoComplete="off" />
         </div>
-      </ActionForm>
-      <div className={styles.section}>
-        <h3>Ya tengo el código</h3>
-        <ActionForm action={verifyCode} label="Ingresar a mi cuenta">
-          <div className="form-field">
-            <label htmlFor="verify-email">Correo al que llegó el código</label>
-            <input
-              id="verify-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="form-field">
-            <label htmlFor="token">Código del correo</label>
-            <input
-              id="token"
-              name="token"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6,10}"
-              minLength={6}
-              maxLength={10}
-              required
-            />
-          </div>
-        </ActionForm>
-      </div>
-    </div>
+      )}
+    </ActionForm>
   );
 }

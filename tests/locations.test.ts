@@ -6,6 +6,51 @@ import {
   searchPlaces,
 } from "../src/features/locations/catalog";
 import { PROVINCES } from "../src/lib/geography";
+import {
+  placeDisplayName,
+  placeOptionLabel,
+} from "../src/features/locations/labels";
+import data from "../src/features/locations/catalog-data.json";
+
+test("Salta distingue localidad y entidad sin modificar IDs ni nombres guardados", () => {
+  const ids = ["georef:66028050", "georef:6602805003"];
+  const matches = searchPlaces({ province: "salta", query: "Salta" });
+  assert.deepEqual(
+    matches.map((place) => place.id),
+    ids,
+  );
+  assert.deepEqual(
+    matches.map((place) => place.name),
+    ["Salta", "Salta"],
+  );
+  assert.deepEqual(matches.map(placeOptionLabel), [
+    "Salta (localidad censal) · Capital",
+    "Salta (entidad) · Capital",
+  ]);
+  assert.equal(placeDisplayName(getPlaces([ids[1]])[0]), "Salta (entidad)");
+  assert.equal(
+    placeDisplayName(
+      searchPlaces({ province: "salta", query: "Salta", limit: 1 })[0],
+    ),
+    "Salta (localidad censal)",
+  );
+});
+
+test("las opciones de cada provincia se distinguen incluso cuando comparten departamento", () => {
+  const places = getPlaces(data.places.map(([id]) => id));
+  const labels = new Set<string>();
+  for (const place of places) {
+    const label = placeOptionLabel(place);
+    const key = `${place.province}/${label}`;
+    assert.ok(!labels.has(key), key);
+    labels.add(key);
+    if (place.kind === "neighborhood") assert.equal(label, place.name);
+  }
+  assert.equal(
+    placeOptionLabel(getPlaces(["georef:82084270"])[0]),
+    "Rosario · Rosario",
+  );
+});
 
 test("el catálogo cubre las 24 jurisdicciones con identificadores existentes", () => {
   for (const province of PROVINCES) {

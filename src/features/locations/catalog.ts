@@ -23,6 +23,24 @@ const departments: Department[] = data.departments.map(([id, province, name]) =>
   Object.freeze({ id, province, name }),
 );
 const departmentById = new Map(departments.map((d) => [d.id, d]));
+// GeoRef entities append two digits to their census locality ID. Only
+// distinguish same-name pairs in the same department. Resolve before filtering
+// so a single result, saved selection or truncated list keeps the same label.
+function findNamesakes() {
+  const byId = new Map(data.places.map((row) => [row[0], row]));
+  const result = new Map<string, Place["distinction"]>();
+  for (const [id, , departmentId, name] of data.places) {
+    const censusId = /^(georef:\d{8})\d{2}$/.exec(id)?.[1];
+    if (!censusId) continue;
+    const census = byId.get(censusId);
+    if (census?.[2] === departmentId && census[3] === name) {
+      result.set(censusId, "census");
+      result.set(id, "entity");
+    }
+  }
+  return result;
+}
+const distinctions = findNamesakes();
 const places: Place[] = data.places.map(
   ([id, province, departmentId, name, kind]) => {
     const department = departmentById.get(departmentId);
@@ -40,6 +58,7 @@ const places: Place[] = data.places.map(
       department: department.name,
       name,
       kind: kind as Place["kind"],
+      distinction: distinctions.get(id),
     });
   },
 );

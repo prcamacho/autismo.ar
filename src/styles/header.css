@@ -112,6 +112,8 @@
 @media (max-width: 1280px) {
   .menu-toggle {
     display: flex;
+    margin-inline-start: auto;
+    flex-shrink: 0;
   }
   .header-inner {
     min-height: 77px;
@@ -121,6 +123,8 @@
     display: none;
     position: absolute;
     z-index: 10;
+    max-block-size: calc(100dvh - 78px);
+    overflow-y: auto;
     top: calc(100% - 1px);
     left: -48px;
     right: -48px;

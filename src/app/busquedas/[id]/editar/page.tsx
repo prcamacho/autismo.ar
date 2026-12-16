@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { AccountLink } from "@/features/auth/account-link";
 import { getPlaces } from "@/features/locations/catalog";
 import {
   getExchangeContext,
@@ -15,6 +16,7 @@ import {
 } from "@/features/exchanges/components/shared";
 import { ListingForm } from "@/features/exchanges/components/listing-form";
 import { ListingStateForm } from "@/features/exchanges/components/management-forms";
+import { listingActions } from "@/features/exchanges/listing-management";
 import styles from "@/features/exchanges/exchanges.module.css";
 import { getServiceCatalog } from "@/features/services/repository";
 
@@ -34,10 +36,11 @@ export default async function EditListingPage({
     getServiceCatalog(),
   ]);
   const listing = result.data;
+  const actions = listing ? listingActions(listing.status) : [];
   return (
     <ExchangePage
       title="Administrar publicación."
-      description="Actualizá tu disponibilidad y ubicaciones, o cerrá la publicación cuando ya no la necesites."
+      description="Revisá el estado del aviso y actualizá los datos que hayan cambiado."
     >
       <div className={styles.narrow}>
         <div className={styles.stack}>
@@ -70,20 +73,22 @@ export default async function EditListingPage({
                 />
               </div>
               <div className={styles.card}>
-                <h2>Vigencia</h2>
-                <p className={styles.meta}>
-                  Renovar confirma que los datos siguen vigentes. Cerrar indica
-                  que la búsqueda o disponibilidad terminó.
-                </p>
-                {["published", "paused"].includes(listing.status) && (
-                  <ListingStateForm id={id} state="renew" />
+                <h2>{actions.length ? "Vigencia" : "Retirar el aviso"}</h2>
+                {actions.length ? (
+                  <p className={styles.meta}>
+                    Renovar confirma que los datos siguen vigentes. Cerrar
+                    indica que la búsqueda o disponibilidad terminó.
+                  </p>
+                ) : (
+                  <p className={styles.meta}>
+                    {listing.status === "closed"
+                      ? "El aviso está cerrado. Podés eliminarlo de tus publicaciones."
+                      : "El aviso todavía no está publicado. Si querés retirarlo, elegí «Eliminar esta publicación»."}
+                  </p>
                 )}
-                {listing.status === "published" && (
-                  <ListingStateForm id={id} state="paused" />
-                )}
-                {listing.status !== "closed" && (
-                  <ListingStateForm id={id} state="closed" />
-                )}
+                {actions.map((state) => (
+                  <ListingStateForm key={state} id={id} state={state} />
+                ))}
                 <details className={styles.disclosure}>
                   <summary>Eliminar esta publicación</summary>
                   <ListingStateForm id={id} state="delete" />
@@ -94,9 +99,9 @@ export default async function EditListingPage({
             result.status === "ready" && (
               <EmptyPanel title="No podés editar esta publicación">
                 <p>Ingresá con la cuenta que la creó.</p>
-                <Link href="/cuenta" className="text-link">
+                <AccountLink className="text-link">
                   Ir a mi cuenta →
-                </Link>
+                </AccountLink>
               </EmptyPanel>
             )
           )}

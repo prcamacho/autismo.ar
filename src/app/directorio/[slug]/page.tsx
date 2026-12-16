@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountLink } from "@/features/auth/account-link";
 import { notFound } from "next/navigation";
 import {
   getResource,
@@ -210,9 +211,9 @@ export default async function ResourcePage({
                   </div>
                 </ActionForm>
               ) : (
-                <Link href="/cuenta" className="text-link">
+                <AccountLink className="text-link">
                   Ingresar para reportar
-                </Link>
+                </AccountLink>
               )}
             </details>
           </aside>

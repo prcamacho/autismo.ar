@@ -11,12 +11,12 @@ import {
   EmptyPanel,
   ExchangeNotice,
   ExchangePage,
-  Status,
   privateMetadata,
 } from "@/features/exchanges/components/shared";
 import { ParticipationNotice } from "@/features/exchanges/components/participation-notice";
 import { formatInstant } from "@/features/exchanges/components/labels";
 import styles from "@/features/exchanges/exchanges.module.css";
+import { ConversationStatus } from "./conversation-status";
 
 export const metadata: Metadata = { ...privateMetadata, title: "Mis mensajes" };
 export default async function MessagesPage({
@@ -36,7 +36,7 @@ export default async function MessagesPage({
       current="/mensajes"
     >
       <ParticipationNotice context={context} />
-      {context.viewer && (
+      {context.account && (
         <>
           <div className={styles.actions}>
             <Link href="/mensajes" className="button button-secondary">
@@ -61,26 +61,36 @@ export default async function MessagesPage({
           <ul className={styles.list} role="list">
             {result.data
               .slice(0, EXCHANGE_LIMITS.pageSize)
-              .map((conversation) => (
+              .map((conversation, index) => (
                 <li key={conversation.id}>
                   <article className={styles.card}>
                     <div className={styles.actions}>
-                      <Status value={conversation.status} />
+                      <ConversationStatus conversation={conversation} />
                       <span className={styles.meta}>
-                        {conversation.sender_id === context.viewer?.id
-                          ? "Solicitud enviada"
-                          : "Solicitud recibida"}
+                        {conversation.is_sender
+                          ? "Iniciaste el contacto"
+                          : "Te contactaron"}
                       </span>
                     </div>
                     <h2>
                       <Link href={`/mensajes/${conversation.id}`}>
-                        Conversación del{" "}
-                        {formatInstant(conversation.created_at)}
+                        <span
+                          className={
+                            conversation.listing_title ? "sr-only" : undefined
+                          }
+                        >
+                          Conversación{" "}
+                          {(page - 1) * EXCHANGE_LIMITS.pageSize + index + 1}{" "}
+                          ·{" "}
+                        </span>
+                        {conversation.listing_title ?? "Aviso no disponible"}
                       </Link>
                     </h2>
                     <p className={styles.meta}>
-                      Última actividad: {formatInstant(conversation.updated_at)}
-                      .
+                      Última actividad ·{" "}
+                      <time dateTime={conversation.updated_at}>
+                        {formatInstant(conversation.updated_at)}
+                      </time>
                     </p>
                     {conversation.deletion_warning_at && (
                       <p className={styles.notice}>

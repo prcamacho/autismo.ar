@@ -9,6 +9,7 @@ import { categories } from "@/lib/catalog";
 import { getProvinceName } from "@/lib/geography";
 import { getSupabaseStatus } from "@/lib/supabase/config";
 import { getViewer } from "@/features/auth/session";
+import { AccountLink } from "@/features/auth/account-link";
 import {
   getResource,
   getResourceRevision,
@@ -112,9 +113,9 @@ export default async function ContributePage({
                 Ingresá antes de completar el formulario para poder enviar tu
                 aporte.
               </strong>
-              <Link className="text-link" href="/cuenta">
+              <AccountLink className="text-link">
                 Ingresar o crear mi cuenta
-              </Link>
+              </AccountLink>
             </div>
           )}
           {resourceId && !resource?.data ? (

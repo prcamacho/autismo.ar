@@ -4,6 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { PROVINCES } from "@/lib/geography";
 import type { Place, Department } from "@/features/locations/model";
+import {
+  namesakeHint,
+  placeDisplayName,
+  placeOptionLabel,
+} from "@/features/locations/labels";
 import { EXCHANGE_LIMITS } from "../model";
 import styles from "../exchanges.module.css";
 
@@ -88,6 +93,7 @@ function LocationRow({
       ? [row.place, ...result.places]
       : result.places;
   const isCaba = province === "ciudad-autonoma-de-buenos-aires";
+  const showHint = places.some((place) => place.distinction);
   return (
     <fieldset className={styles.location}>
       <legend>{allowEmpty ? "Ubicación" : `Ubicación ${index + 1}`}</legend>
@@ -177,7 +183,9 @@ function LocationRow({
               name={name}
               value={row.place?.id ?? ""}
               required={!allowEmpty}
-              aria-describedby={error ? `${id}-error` : undefined}
+              aria-describedby={
+                error ? `${id}-error` : showHint ? `${id}-namesakes` : undefined
+              }
               onChange={(event) => {
                 const place =
                   places.find((item) => item.id === event.target.value) ?? null;
@@ -207,11 +215,15 @@ function LocationRow({
                     selectedIds.includes(place.id) && row.place?.id !== place.id
                   }
                 >
-                  {place.name}
-                  {!isCaba && place.department ? ` — ${place.department}` : ""}
+                  {placeOptionLabel(place)}
                 </option>
               ))}
             </select>
+            {showHint && (
+              <p id={`${id}-namesakes`} className={styles.meta}>
+                {namesakeHint}
+              </p>
+            )}
           </div>
           {loading && <p className={styles.meta}>Cargando ubicaciones…</p>}
           {!loading && !error && places.length === 0 && (
@@ -240,7 +252,7 @@ function LocationRow({
             className="button button-secondary"
             type="button"
             onClick={onRemove}
-            aria-label={`Quitar ubicación ${index + 1}${row.place ? `: ${row.place.name}` : ""}`}
+            aria-label={`Quitar ubicación ${index + 1}${row.place ? `: ${placeDisplayName(row.place)}` : ""}`}
           >
             <X size={16} aria-hidden="true" /> Quitar
           </button>

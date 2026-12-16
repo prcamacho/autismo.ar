@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AccountLink } from "@/features/auth/account-link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getArticle, getPublicAuthor } from "@/features/articles/repository";
 import { ArticleContent } from "@/features/articles/article-content";
@@ -85,7 +86,9 @@ export default async function PublicArticlePage({ params }: Props) {
               : "ARTÍCULO DE LA COMUNIDAD"}
           </p>
           <h1>{article.data.title}</h1>
-          <p className={styles.lead}>{articleSummary(article.data)}</p>
+          {article.data.summary.trim() && (
+            <p className={styles.lead}>{articleSummary(article.data)}</p>
+          )}
           <p className={styles.meta}>
             {author.data ? (
               <Link href={`/articulos/autores/${author.data.id}`}>
@@ -168,9 +171,9 @@ export default async function PublicArticlePage({ params }: Props) {
               </div>
             </ActionForm>
           ) : (
-            <Link href="/cuenta" className="text-link">
+            <AccountLink className="text-link">
               Ingresar para reportar
-            </Link>
+            </AccountLink>
           )}
         </details>
       </div>
