@@ -2,7 +2,9 @@
 
 ## Cambios del 16/12/2026 en ensayo
 
-Se aplicaron dos migraciones en `autismo-ar-test`. Los archivos conservan las versiones asignadas en el historial de ensayo. Comprobar la definición y el historial del destino antes de promover el código. Producción queda pendiente.
+Se aplicaron dos migraciones en `autismo-ar-test` y se comprobaron antes de promover el código.
+
+El 16/12/2026 se aplicaron las dos funciones de validación de avisos y la RPC de la bandeja en producción. El historial de Supabase asignó las versiones `20261216233229` para `optional_listing_notes` y `20261216233245` para `exchange_inbox`. Los archivos conservan los números de ensayo. Las definiciones coinciden en ambas bases. No volver a aplicar por la diferencia de números. Diez casos de validación sin escritura pasaron en producción. Se comprobó el acceso de usuarios autenticados, la denegación de ejecución anónima y la ausencia de avisos adicionales en el asesor de seguridad de Supabase. El detalle de la promoción figura en la [PR #34](https://github.com/prcamacho/autismo.ar/pull/34).
 
 | Archivo local                                                                              | Registro en ensayo | Contrato                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
