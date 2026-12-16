@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ConnectionStatus } from "@/lib/result";
 import { PageIntro } from "@/components/page-intro";
+import { AccountLink } from "@/features/auth/account-link";
 import { getPlaces } from "@/features/locations/catalog";
+import { placeDisplayName } from "@/features/locations/labels";
 import { getProvinceName } from "@/lib/geography";
 import { formatDate } from "@/lib/format";
 import { MODALITIES, STATUS_LABELS, serviceName } from "../model";
@@ -19,23 +21,22 @@ export function ExchangePage({
   description,
   children,
   current,
+  navAfter = false,
 }: {
   title: string;
   description: string;
   children: ReactNode;
   current?: string;
+  navAfter?: boolean;
 }) {
   return (
     <>
-      <PageIntro
-        eyebrow="Avisos"
-        title={title}
-        description={description}
-      />
+      <PageIntro eyebrow="Avisos" title={title} description={description} />
       <div className="container section-small">
         <div className={styles.stack}>
-          <ExchangeNav current={current} />
+          {!navAfter && <ExchangeNav current={current} />}
           {children}
+          {navAfter && <ExchangeNav current={current} />}
         </div>
       </div>
     </>
@@ -81,14 +82,14 @@ export function ExchangeNotice({ status }: { status: ConnectionStatus }) {
 }
 export function SignInNotice() {
   return (
-    <div className={styles.notice}>
+    <div className={`${styles.notice} ${styles.compact}`}>
       <p>
         Ingresá para ver búsquedas, publicar o contactar. Tu correo no se
         muestra a otras personas.
       </p>
-      <Link href="/cuenta" className="text-link">
-        Ingresar a mi cuenta →
-      </Link>
+      <div>
+        <AccountLink className="button">Ingresar o crear mi cuenta</AccountLink>
+      </div>
     </div>
   );
 }
@@ -119,7 +120,7 @@ export function LocationList({ ids }: { ids: string[] }) {
     <ul className={styles.locationList}>
       {places.map((place) => (
         <li key={place.id}>
-          {place.name}
+          {placeDisplayName(place)}
           {place.department && place.kind !== "neighborhood"
             ? `, ${place.department}`
             : ""}{" "}

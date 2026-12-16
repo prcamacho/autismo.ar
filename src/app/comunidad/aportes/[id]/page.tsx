@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountLink } from "@/features/auth/account-link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { getViewer } from "@/features/auth/session";
@@ -38,9 +39,7 @@ export default async function ProposalPage({
             Los aportes pendientes solo se muestran a las personas que
             participan de la revisión.
           </p>
-          <Link className="button" href="/cuenta">
-            Ir a mi cuenta
-          </Link>
+          <AccountLink className="button">Ir a mi cuenta</AccountLink>
         </div>
       </div>
     );

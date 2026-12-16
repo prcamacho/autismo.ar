@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import { type ActionResult } from "@/lib/result";
+import { returnPath } from "./return-path";
 
 export async function requestCode(
   _: ActionResult,
@@ -49,7 +50,7 @@ export async function verifyCode(
     return {
       message: "El código no es válido o venció. Podés solicitar otro.",
     };
-  redirect("/cuenta");
+  redirect(returnPath(form.get("volver")));
 }
 
 export async function signOut() {

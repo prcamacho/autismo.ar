@@ -20,12 +20,14 @@ export default async function Page() {
     >
       <div className={styles.narrow}>
         <ParticipationNotice context={context} />
-        <div className={styles.card}>
-          <CatalogRequestForm
-            nonce={randomUUID()}
-            disabled={context.status !== "ready" || !context.account}
-          />
-        </div>
+        {(context.account || context.status === "unconfigured") && (
+          <div className={styles.card}>
+            <CatalogRequestForm
+              nonce={randomUUID()}
+              disabled={context.status !== "ready" || !context.account}
+            />
+          </div>
+        )}
       </div>
     </ExchangePage>
   );

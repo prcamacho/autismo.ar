@@ -12,7 +12,6 @@ import {
   EmptyPanel,
   ExchangeNotice,
   ExchangePage,
-  Status,
   privateMetadata,
 } from "@/features/exchanges/components/shared";
 import { ParticipationNotice } from "@/features/exchanges/components/participation-notice";
@@ -24,6 +23,7 @@ import {
 } from "@/features/exchanges/components/contact-forms";
 import { formatInstant } from "@/features/exchanges/components/labels";
 import styles from "@/features/exchanges/exchanges.module.css";
+import { ConversationStatus } from "../conversation-status";
 
 export const metadata: Metadata = {
   ...privateMetadata,
@@ -59,24 +59,26 @@ export default async function ConversationPage({
           {conversation && record && context.viewer ? (
             <>
               <div className={styles.actions}>
-                <Status
-                  value={record.blocked ? "blocked" : conversation.status}
-                />
+                <ConversationStatus conversation={conversation} />
                 <Link
                   className="button button-secondary"
                   href={`/mensajes/${id}`}
                 >
                   Actualizar conversación
                 </Link>
-                {conversation.listing_id && (
+              </div>
+              <p className={styles.meta}>
+                {conversation.listing_id && conversation.listing_title ? (
                   <Link
                     className="text-link"
                     href={`/busquedas/${conversation.listing_id}`}
                   >
-                    Ver publicación relacionada
+                    {conversation.listing_title}
                   </Link>
+                ) : (
+                  "El aviso de esta conversación ya no está disponible."
                 )}
-              </div>
+              </p>
               <p className={styles.meta}>
                 {page === 1
                   ? "Mensajes más recientes, ordenados del primero al último."
@@ -85,7 +87,9 @@ export default async function ConversationPage({
               {conversation.deletion_warning_at && (
                 <p className={styles.notice}>
                   Esta conversación está próxima a eliminarse por inactividad.
-                  Podés continuarla si todavía necesitás este contacto.
+                  {!conversation.blocked &&
+                    conversation.status === "accepted" &&
+                    " Podés continuarla si todavía necesitás este contacto."}
                 </p>
               )}
               <ol className={styles.messages} role="list">
@@ -116,13 +120,13 @@ export default async function ConversationPage({
                 hasMore={record.messages.length > EXCHANGE_LIMITS.pageSize}
                 href={`/mensajes/${id}`}
               />
-              {record.blocked ? (
+              {conversation.blocked ? (
                 <p className={styles.notice}>
                   El contacto está bloqueado. No se pueden enviar nuevos
                   mensajes ni solicitudes entre estas cuentas.
                 </p>
               ) : conversation.status === "pending" ? (
-                conversation.recipient_id === context.viewer.id ? (
+                !conversation.is_sender ? (
                   <div className={styles.card}>
                     <RespondContactForm id={id} />
                   </div>
@@ -149,10 +153,10 @@ export default async function ConversationPage({
                 </p>
               )}
               <ReportForm kind="conversation" id={id} />
-              {!record.blocked && <BlockContactForm id={id} />}
+              {!conversation.blocked && <BlockContactForm id={id} />}
             </>
           ) : (
-            context.viewer &&
+            context.account &&
             result.status === "ready" && (
               <EmptyPanel title="Esta conversación no está disponible">
                 <p>Puede haberse eliminado o pertenecer a otra cuenta.</p>

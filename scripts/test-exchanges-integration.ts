@@ -17,6 +17,7 @@ import {
   sanitizedFailure,
 } from "./lib/exchanges-test-client";
 import type { ListingData, ProfileData } from "../src/features/exchanges/model";
+import type { ConversationSummary } from "../src/features/exchanges/db-contract";
 
 const BUCKET = "professional-photos";
 type Actor = { id: string; client: SupabaseClient };
@@ -359,6 +360,21 @@ async function main() {
     const conversation = succeeded<string>(
       await family.client.rpc("exchange_request", intro),
     );
+    async function inbox(actor: Actor, id?: string) {
+      return succeeded<ConversationSummary[]>(
+        await actor.client.rpc("exchange_inbox", {
+          p_page: 1,
+          p_conversation: id,
+        }),
+      );
+    }
+    const [pending] = await inbox(family);
+    assert.equal(pending.id, conversation);
+    assert.equal(pending.is_sender, true);
+    assert.equal(pending.status, "pending");
+    assert.equal(pending.blocked, false);
+    assert.equal(pending.listing_id, offer);
+    assert.ok(pending.listing_title);
     assert.equal(
       succeeded<string>(await family.client.rpc("exchange_request", intro)),
       conversation,
@@ -386,6 +402,7 @@ async function main() {
       "NOT_FOUND",
     );
     for (const actor of [stranger, moderator]) {
+      assert.equal((await inbox(actor, conversation)).length, 0);
       assert.equal(
         succeeded<unknown[]>(
           await actor.client
@@ -411,6 +428,10 @@ async function main() {
         p_decision: "accepted",
       }),
     );
+    const [accepted] = await inbox(professional, conversation);
+    assert.equal(accepted.is_sender, false);
+    assert.equal(accepted.status, "accepted");
+    assert.equal(accepted.listing_title, pending.listing_title);
     const message = {
       p_conversation: conversation,
       p_body: "Mensaje sintético enviado una sola vez",
@@ -465,6 +486,9 @@ async function main() {
       }),
     ]);
     assert.equal(concurrentEdits.filter((result) => !result.error).length, 1);
+    const [underReview] = await inbox(family);
+    assert.equal(underReview.listing_id, null);
+    assert.equal(underReview.listing_title, null);
     rejected(
       concurrentEdits.find((result) => result.error)!,
       "STALE_VERSION",
@@ -515,6 +539,11 @@ async function main() {
         p_conversation: conversation,
       }),
     );
+    for (const actor of [family, professional]) {
+      const [blocked] = await inbox(actor);
+      assert.equal(blocked.status, "accepted");
+      assert.equal(blocked.blocked, true);
+    }
     rejected(
       await professional.client.rpc("exchange_send", {
         p_conversation: conversation,

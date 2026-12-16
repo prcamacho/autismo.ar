@@ -2,11 +2,11 @@ import "server-only";
 import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readViewer } from "@/features/auth/viewer";
+import { getViewer } from "@/features/auth/session";
 import type { Database } from "@/lib/supabase/database.types";
 import type { QueryResult } from "@/lib/result";
 import type {
-  ConversationRow,
+  ConversationSummary,
   ExchangeReport,
   ListingRow,
   ListingView,
@@ -61,6 +61,7 @@ export const getExchangeContext = cache(async () => {
     status,
     viewer: null,
     account: null,
+    deletionPending: false,
     photosAvailable: false,
     notificationsAvailable: false,
   };
@@ -68,22 +69,32 @@ export const getExchangeContext = cache(async () => {
   try {
     const client = await exchangeClient();
     if (!client) return { ...empty, status: "unavailable" as const };
-    const viewer = await readViewer(client);
+    const viewer = await getViewer();
     let account: Account | null = null;
+    let deletionPending = false;
     if (viewer) {
-      const result = await client
-        .from("exchange_accounts")
-        .select("user_id,adult_confirmed_at,notifications")
-        .eq("user_id", viewer.id)
-        .maybeSingle();
-      if (result.error)
+      const [result, deletion] = await Promise.all([
+        client
+          .from("exchange_accounts")
+          .select("user_id,adult_confirmed_at,notifications")
+          .eq("user_id", viewer.id)
+          .maybeSingle(),
+        client
+          .from("exchange_deletion_requests")
+          .select("user_id")
+          .eq("user_id", viewer.id)
+          .maybeSingle(),
+      ]);
+      if (result.error || deletion.error)
         return { ...empty, viewer, status: "unavailable" as const };
-      account = result.data;
+      deletionPending = Boolean(deletion.data);
+      account = deletionPending ? null : result.data;
     }
     return {
       status,
       viewer,
       account,
+      deletionPending,
       photosAvailable: Boolean(process.env.EXCHANGES_SUPABASE_SECRET_KEY),
       notificationsAvailable: notificationEmailsAvailable(),
     };
@@ -159,16 +170,11 @@ export async function getOwnListings(page = 1) {
       .range(...windowFor(page)),
   );
 }
-export async function getConversations(page = 1) {
-  const { viewer, status } = await getExchangeContext();
-  if (!viewer) return { data: [] as ConversationRow[], status };
-  return read<ConversationRow[]>("conversations", [], (client) =>
-    client
-      .from("exchange_conversations")
-      .select("*")
-      .order("updated_at", { ascending: false })
-      .order("id")
-      .range(...windowFor(page)),
+export async function getConversations(page = 1, id?: string) {
+  const { account, status } = await getExchangeContext();
+  if (!account) return { data: [] as ConversationSummary[], status };
+  return read<ConversationSummary[]>("conversations", [], (client) =>
+    client.rpc("exchange_inbox", { p_page: page, p_conversation: id }),
   );
 }
 export async function getConversation(
@@ -176,50 +182,30 @@ export async function getConversation(
   page = 1,
 ): Promise<
   QueryResult<{
-    conversation: ConversationRow;
+    conversation: ConversationSummary;
     messages: MessageRow[];
-    blocked: boolean;
   } | null>
 > {
   if (!uuidSchema.safeParse(id).success) return { data: null, status: "ready" };
-  const row = await read<ConversationRow | null>(
-    "conversation",
-    null,
-    (client) =>
-      client
-        .from("exchange_conversations")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle(),
+  const result = await getConversations(1, id);
+  const conversation = result.data[0];
+  if (!conversation) return { status: result.status, data: null };
+  const messages = await read<MessageRow[]>("messages", [], (client) =>
+    client
+      .from("exchange_messages")
+      .select("*")
+      .eq("conversation_id", id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(...windowFor(page)),
   );
-  if (!row.data) return { status: row.status, data: null };
-  const conversation = row.data;
-  const [messages, blocks] = await Promise.all([
-    read<MessageRow[]>("messages", [], (client) =>
-      client
-        .from("exchange_messages")
-        .select("*")
-        .eq("conversation_id", id)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(...windowFor(page)),
-    ),
-    read<{ blocker_id: string; blocked_id: string }[]>("blocks", [], (client) =>
-      client
-        .from("exchange_blocks")
-        .select("blocker_id,blocked_id")
-        .in("blocker_id", [conversation.sender_id, conversation.recipient_id])
-        .in("blocked_id", [conversation.sender_id, conversation.recipient_id]),
-    ),
-  ]);
-  if (messages.status !== "ready" || blocks.status !== "ready")
-    return { data: null, status: "unavailable" };
+  if (messages.status !== "ready")
+    return { data: null, status: messages.status };
   return {
     status: "ready",
     data: {
       conversation,
       messages: messages.data,
-      blocked: blocks.data.length > 0,
     },
   };
 }

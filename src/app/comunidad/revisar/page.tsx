@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountLink } from "@/features/auth/account-link";
 import { PageIntro } from "@/components/page-intro";
 import { getViewer } from "@/features/auth/session";
 import { getSupabaseStatus } from "@/lib/supabase/config";
@@ -54,9 +55,7 @@ export default async function ReviewPage({
                   Los aportes pasan primero por moderación. La cuenta permite
                   conservar quién revisó cada dato y evitar autovalidaciones.
                 </p>
-                <Link href="/cuenta" className="button">
-                  Ir a mi cuenta
-                </Link>
+                <AccountLink className="button">Ir a mi cuenta</AccountLink>
               </div>
             </>
           ) : (

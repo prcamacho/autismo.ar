@@ -21,15 +21,24 @@ export default async function Page({
   searchParams: Promise<{ pagina?: string }>;
 }) {
   const context = await getExchangeContext();
-  if (!context.viewer?.moderator)
+  const viewer =
+    context.status === "ready" && !context.deletionPending
+      ? context.viewer
+      : null;
+  if (!viewer?.moderator || !context.account)
     return (
       <ExchangePage
         title="Revisión del catálogo"
-        description="Este espacio requiere permisos de moderación."
+        description={
+          viewer?.moderator
+            ? "Para revisar solicitudes, habilitá tu participación en esta página."
+            : "Este espacio requiere permisos de moderación."
+        }
       >
-        <ParticipationNotice context={context} />
-        {context.viewer && (
+        {viewer && !viewer.moderator ? (
           <EmptyPanel title="No tenés permisos para revisar el catálogo" />
+        ) : (
+          <ParticipationNotice context={context} />
         )}
       </ExchangePage>
     );
@@ -57,11 +66,18 @@ export default async function Page({
               Consultar fuente
             </a>
           )}
-          {r.user_id === context.viewer!.id ? (
+          {r.user_id === viewer.id ? (
             <p>Otra persona debe revisar tu solicitud.</p>
           ) : (
             catalog.status === "ready" && (
-              <CatalogReviewForm request={r} services={catalog.data} />
+              <CatalogReviewForm
+                request={{
+                  id: r.id,
+                  requested_name: r.requested_name,
+                  source_url: r.source_url,
+                }}
+                services={catalog.data}
+              />
             )
           )}
         </article>

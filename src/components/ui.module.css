@@ -60,6 +60,18 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
+nav.cards .card {
+  align-content: start;
+  gap: 4px;
+}
+nav.cards a,
+.actions button {
+  min-block-size: 44px;
+}
+nav.cards h2 {
+  font-size: 1.25rem;
+  margin-block-end: 8px;
+}
 .topline {
   display: flex;
   flex-wrap: wrap;

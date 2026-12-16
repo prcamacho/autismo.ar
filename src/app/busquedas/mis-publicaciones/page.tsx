@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Pagination } from "@/components/pagination";
 import { readPage } from "@/lib/pagination";
@@ -8,6 +9,10 @@ import {
 } from "@/features/exchanges/repository";
 import { EXCHANGE_LIMITS } from "@/features/exchanges/model";
 import {
+  LISTING_REMOVAL_COOKIE,
+  matchesRemovalReceipt,
+} from "@/features/exchanges/listing-management";
+import {
   EmptyPanel,
   ExchangeNotice,
   ExchangePage,
@@ -16,7 +21,6 @@ import {
 } from "@/features/exchanges/components/shared";
 import { ParticipationNotice } from "@/features/exchanges/components/participation-notice";
 import { EnrollmentForm } from "@/features/exchanges/components/profile-form";
-import { DeleteExchangeAccountForm } from "@/features/exchanges/components/contact-forms";
 import styles from "@/features/exchanges/exchanges.module.css";
 
 export const metadata: Metadata = {
@@ -26,9 +30,14 @@ export const metadata: Metadata = {
 export default async function MyListingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string }>;
+  searchParams: Promise<{ pagina?: string; eliminada?: string | string[] }>;
 }) {
-  const page = readPage((await searchParams).pagina);
+  const { pagina, eliminada } = await searchParams;
+  const page = readPage(pagina);
+  const removed = matchesRemovalReceipt(
+    eliminada,
+    (await cookies()).get(LISTING_REMOVAL_COOKIE)?.value,
+  );
   const [context, result] = await Promise.all([
     getExchangeContext(),
     getOwnListings(page),
@@ -40,8 +49,13 @@ export default async function MyListingsPage({
       current="/busquedas/mis-publicaciones"
     >
       <ParticipationNotice context={context} />
-      {context.viewer && (
+      {context.viewer && !context.deletionPending && (
         <>
+          {removed && (
+            <p className={styles.feedback} data-ok="true" role="status">
+              Se eliminó la publicación.
+            </p>
+          )}
           <div className={styles.actions}>
             <Link href="/busquedas/nueva?tipo=request" className="button">
               Publicar una búsqueda
@@ -66,7 +80,7 @@ export default async function MyListingsPage({
             <EmptyPanel
               title={
                 page === 1
-                  ? "Todavía no tenés publicaciones"
+                  ? "No tenés publicaciones"
                   : "No hay más publicaciones en esta página"
               }
             >
@@ -94,7 +108,7 @@ export default async function MyListingsPage({
                   notifications={context.account.notifications}
                   notificationsAvailable={context.notificationsAvailable}
                 />
-                <DeleteExchangeAccountForm />
+                <Link href="/cuenta#eliminar-cuenta">Eliminar mi cuenta</Link>
               </div>
             </div>
           )}

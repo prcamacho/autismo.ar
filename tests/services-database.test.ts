@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { applyMigrations } from "./helpers/migrations";
+import { listingSchema } from "../src/features/exchanges/validation";
 import { INITIAL_SERVICES } from "../src/features/services/seed";
 
-test("normalized catalog enforces privacy, review, aliases, new services, drafts and classified publications", async () => {
+test("normalized catalog enforces privacy, review, aliases, new services, drafts and classified publications", async (t) => {
   const db = new PGlite();
   const owner = "ab000000-0000-4000-8000-000000000001",
     other = "ab000000-0000-4000-8000-000000000002",
@@ -262,6 +263,41 @@ test("normalized catalog enforces privacy, review, aliases, new services, drafts
     assert.match(stored.title, /^Busco Servicio sintético · /);
     assert.equal(stored.description, "");
     assert.equal(stored.coverage, "Obra social");
+    await t.test(
+      "optional listing notes survive validation and storage unchanged",
+      async () => {
+        for (const description of [
+          "",
+          "A",
+          "Solo lunes",
+          "a".repeat(19),
+          "b".repeat(20),
+          "c".repeat(1500),
+        ]) {
+          const input = listingSchema.parse({ ...data, description });
+          const id = await save(input);
+          assert.equal(
+            await call(
+              "(select data->>'description' from public.exchange_listings where id=$1)",
+              [id],
+            ),
+            description,
+          );
+        }
+        for (const description of [
+          42,
+          null,
+          "a".repeat(1501),
+          "a@b.ar",
+          "https://a.ar",
+          "12345678",
+        ]) {
+          const invalid = { ...data, description };
+          assert.equal(listingSchema.safeParse(invalid).success, false);
+          await assert.rejects(save(invalid), /INVALID_INPUT/);
+        }
+      },
+    );
     for (const altered of [
       { service: "medicina" },
       { service: "inventado" },
@@ -275,6 +311,34 @@ test("normalized catalog enforces privacy, review, aliases, new services, drafts
       );
     const retryNonce = nonce();
     assert.equal(await save(data, retryNonce), await save(data, retryNonce));
+    await t.test(
+      "unapproved listings can be removed but cannot be closed",
+      async () => {
+        const pending = await save(data);
+        await as(moderator);
+        await call(
+          "public.exchange_moderate('listing',$1,'rejected','Revisar la publicación',1)",
+          [listing],
+        );
+        await as(owner);
+        for (const id of [pending, listing]) {
+          await assert.rejects(
+            call("public.exchange_listing_state($1,'closed')", [id]),
+            /REVIEW_REQUIRED/,
+          );
+          await call("public.exchange_listing_state($1,'delete')", [id]);
+          assert.equal(
+            (
+              await db.query(
+                "select id from public.exchange_listings where id=$1",
+                [id],
+              )
+            ).rows.length,
+            0,
+          );
+        }
+      },
+    );
     await as(null, "anon");
     assert.equal(
       (

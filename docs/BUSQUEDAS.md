@@ -1,5 +1,20 @@
 # Búsquedas, disponibilidad y contacto privado
 
+## Cambios del 16/12/2026 en ensayo
+
+Se aplicaron dos migraciones en `autismo-ar-test`. Los archivos conservan las versiones asignadas en el historial de ensayo. Comprobar la definición y el historial del destino antes de promover el código. Producción queda pendiente.
+
+| Archivo local                                                                              | Registro en ensayo | Contrato                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [optional_listing_notes](../supabase/migrations/20261216195000_optional_listing_notes.sql) | `20261216195000`   | Las aclaraciones del aviso admiten entre 0 y 1.500 caracteres en los dos validadores. Se conservan los controles de contacto y los demás límites.                                                                                   |
+| [exchange_inbox](../supabase/migrations/20261216195007_exchange_inbox.sql)                 | `20261216195007`   | RPC de lectura para usuarios autenticados con `security invoker` y RLS. Devuelve el estado, el sentido del contacto y el bloqueo para ambos participantes. Solo devuelve el título y el ID de un aviso visible para quien consulta. |
+
+La versión nueva de Mensajes requiere la RPC. Si falla la lectura, la interfaz informa la indisponibilidad. Para recuperar la versión web anterior pueden conservarse ambas funciones. Antes de retirar la RPC, comprobar que ningún cliente la use. Restaurar la exigencia anterior de longitud dejaría inválidos avisos breves ya guardados. Revisar los datos y el respaldo antes de cualquier reversión.
+
+En `/busquedas/nueva` la misma pantalla ofrece ingreso, confirmación de mayoría de edad y, para una oferta, el paso de perfil si corresponde. Se respeta la revisión previa. Un aviso pendiente o devuelto se puede eliminar. Solo se ofrece cerrarlo si está publicado o pausado. El borrado exige confirmación, vuelve a Mis publicaciones y muestra el resultado si la referencia de la URL coincide con una cookie HttpOnly de 30 segundos. La baja global se solicita desde Mi cuenta y queda visible hasta su procesamiento. Ver el [informe de verificación](./prueba-2026-12-16/README.md).
+
+## Antecedentes
+
 Actualización para test del 19/11/2026: [catálogo normalizado compartido](./CATALOGO_SERVICIOS.md), selector con aliases, especialidades médicas y modos «Busco apoyo»/«Soy profesional». Las reglas de privacidad y contacto descriptas aquí siguen vigentes. El catálogo nuevo no se ha promovido a producción.
 
 Estado de esta entrega al **17 de noviembre de 2026**. Complementa [la visión](../VISION_Y_PLAN.md), [operación](./OPERACION.md), [comunidad](./COMUNIDAD.md) y [el catálogo territorial](./UBICACIONES.md). Tener código, migraciones o un proyecto de Supabase disponible no demuestra que el circuito esté operativo.

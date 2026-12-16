@@ -177,7 +177,7 @@ p + .notice,
   height: 100%;
   transform: rotate(-8deg);
 }
-.empty-state h2 {
+.empty-state :is(h1, h2) {
   font-size: 29px;
   margin-top: 12px;
 }

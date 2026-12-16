@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountLink } from "@/features/auth/account-link";
 import { Coffee, ExternalLink, FileText } from "lucide-react";
 import type { ConnectionStatus } from "@/lib/result";
 import { formatDate, currentDateInArgentina } from "@/lib/format";
@@ -56,9 +57,7 @@ export function AuthorSignIn() {
         Tu cuenta permite guardar borradores, firmar tus artículos y seguir las
         revisiones.
       </p>
-      <Link href="/cuenta" className="button">
-        Ingresar
-      </Link>
+      <AccountLink className="button">Ingresar</AccountLink>
       <Link href="/articulos/nuevo" className="text-link">
         Probar el editor sin guardar
       </Link>
