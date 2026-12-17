@@ -4,6 +4,8 @@ out/
 coverage/
 playwright-report/
 test-results/
+output/noticias-test/
+output/noticias/
 package-lock.json
 next-env.d.ts
 *.tsbuildinfo

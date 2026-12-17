@@ -481,3 +481,21 @@
     padding: 0.8rem;
   }
 }
+.newsVideo {
+  display: grid;
+  margin: 0;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+.newsVideo video {
+  display: block;
+  width: min(100%, 22rem, 42svh);
+  height: auto;
+  aspect-ratio: 9 / 16;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+}

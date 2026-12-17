@@ -4,6 +4,8 @@ out/
 coverage/
 playwright-report/
 test-results/
+output/noticias-test/
+output/noticias/
 .env*
 !.env.example
 *.tsbuildinfo

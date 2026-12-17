@@ -5,6 +5,8 @@ import { notFound, unstable_rethrow } from "next/navigation";
 import { getArticle, getPublicAuthor } from "@/features/articles/repository";
 import { ArticleContent } from "@/features/articles/article-content";
 import { ShareControls } from "@/features/articles/share-controls";
+import { mediaForArticle } from "@/features/articles/news-media";
+import { NewsVideo } from "@/features/articles/news-video";
 import {
   ArticleConnectionNotice,
   CafecitoButton,
@@ -63,7 +65,7 @@ export default async function PublicArticlePage({ params }: Props) {
     );
   if (!result.data) notFound();
   const article = result.data;
-  const [author, session] = await Promise.all([
+  const [author, session, media] = await Promise.all([
     getPublicAuthor(article.profile_id),
     getViewer()
       .then((viewer) => ({ viewer, unavailable: false }))
@@ -72,6 +74,7 @@ export default async function PublicArticlePage({ params }: Props) {
         console.error("articles.viewer.unavailable");
         return { viewer: null, unavailable: true };
       }),
+    mediaForArticle(id),
   ]);
   return (
     <div className="container section">
@@ -81,9 +84,13 @@ export default async function PublicArticlePage({ params }: Props) {
         </Link>
         <header>
           <p className="eyebrow">
-            {article.data.kind === "agenda"
-              ? "AGENDA DE LA COMUNIDAD"
-              : "ARTÍCULO DE LA COMUNIDAD"}
+            {media === null
+              ? "ARTÍCULO"
+              : media
+                ? "NOTICIAS · AUTISMO.AR"
+                : article.data.kind === "agenda"
+                  ? "AGENDA DE LA COMUNIDAD"
+                  : "ARTÍCULO DE LA COMUNIDAD"}
           </p>
           <h1>{article.data.title}</h1>
           {article.data.summary.trim() && (
@@ -125,6 +132,7 @@ export default async function PublicArticlePage({ params }: Props) {
             </p>
           </div>
         )}
+        {media?.active && <NewsVideo id={id} title={article.data.title} />}
         <ArticleContent article={article.data} />
         <div className={styles.callout}>
           <p>
