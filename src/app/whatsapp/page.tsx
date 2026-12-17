@@ -5,7 +5,6 @@ import {
   ChevronRight,
   LockKeyhole,
   MessageCircleMore,
-  ShieldCheck,
 } from "lucide-react";
 import { PageIntro } from "@/components/page-intro";
 import { PROVINCES, type ProvinceId } from "@/lib/geography";
@@ -60,14 +59,6 @@ export default async function GroupsPage({
         }
       />
       <div className={`container section-small ${styles.body}`}>
-        <div className={styles.privacy} id="privacidad">
-          <ShieldCheck size={24} aria-hidden="true" />
-          <p>
-            <strong>Antes de unirte</strong> · En WhatsApp, otros integrantes
-            podrían ver tu número y datos de tu perfil. Evitá compartir
-            información médica, domicilios o datos que identifiquen a menores.
-          </p>
-        </div>
         {access.state === "unavailable" ? (
           <p className={styles.notice} role="alert">
             No pudimos comprobar el acceso a tu cuenta.{" "}
@@ -137,7 +128,6 @@ export default async function GroupsPage({
                       type="submit"
                       name="province"
                       value={id}
-                      aria-describedby="privacidad"
                     >
                       {content}
                     </button>
