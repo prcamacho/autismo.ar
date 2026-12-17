@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { publicMetadata } from "@/lib/indexing";
 import { connection } from "next/server";
 import {
   ArrowRight,
@@ -19,6 +20,8 @@ import {
 import { getServiceCatalog } from "@/features/services/repository";
 import { CommunityArt } from "@/components/community-art";
 import { categories } from "@/lib/catalog";
+
+export const metadata = publicMetadata("/");
 
 const categoryIcons = {
   profesionales: Stethoscope,

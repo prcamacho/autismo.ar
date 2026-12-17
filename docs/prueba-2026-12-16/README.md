@@ -1,6 +1,14 @@
 # Prueba funcional y de usabilidad de autismo.ar
 
-## Resultado después de las correcciones
+## Publicación y comprobación final del 16/12/2026
+
+Se integró por [PR #33 a test](https://github.com/prcamacho/autismo.ar/pull/33) y [PR #34 a producción](https://github.com/prcamacho/autismo.ar/pull/34). Railway confirmó los despliegues `27e2170b-3740-49b6-9585-9812c7043ca2` en test y `f1d87306-b62f-4803-936c-d4c670b4f8ed` en producción. Los commits `27c1a8d` y `54ae98c` tienen el mismo árbol. Pasaron [Verify al integrar en test](https://github.com/prcamacho/autismo.ar/actions/runs/49930134088) y [Verify al integrar en producción](https://github.com/prcamacho/autismo.ar/actions/runs/49932730754).
+
+- En [test.autismo.ar](https://test.autismo.ar) se probaron la consulta de Fonoaudiología en Rosario, conservación de filtros, ingreso hasta el rechazo de un código inválido, localidades homónimas, menú con teclado a 390 px, oferta, foto y perfil público, autor, artículo, metadatos y retirada de la oferta y el artículo. El desafío de Cloudflare permaneció activo.
+- Cloudflare limitó las sesiones automatizadas en el dominio de ensayo. Para repetir el circuito autenticado se usó una compilación local del árbol de test con sus dependencias y la base remota de ensayo. Pasaron las dos integraciones, 134 comprobaciones del recorrido y 160 combinaciones de vista. Se confirmó el cierre de las sesiones y la limpieza de usuarios, contenidos y archivos de ensayo.
+- En [autismo.ar](https://autismo.ar) se revisaron Mi cuenta y otras quince rutas, incluida una página inexistente. Se comprobó el panel con sesión y, sin sesión, el paso de código después de cargar la interfaz a 320, 390 y 1366 px, sin completar el correo ni enviar el formulario. Se conservó la política de indexación. Se comprobaron también las [funciones de Supabase](../BUSQUEDAS.md#cambios-del-16122026-en-ensayo) sin insertar contenido de prueba. La entrega por correo no se verificó.
+
+## Resultado después de las correcciones, antes de publicar
 
 **16 de diciembre de 2026 · Chrome local · Supabase de ensayo.** Se volvieron a probar los diez problemas y los dos detalles de presentación registrados abajo. El cambio más importante para quien llega por primera vez es poder continuar la tarea elegida. La persona que busca apoyo pasa del [primer paso](./corregido/primero.png) al [ingreso](./corregido/acceso.png), confirma que es adulta y recibe el formulario con el servicio y la zona que ya eligió. Quien ofrece disponibilidad completa el perfil en ese mismo recorrido y puede continuar al aprobarse. La espera de la revisión humana sigue siendo necesaria.
 
