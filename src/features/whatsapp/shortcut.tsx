@@ -12,6 +12,7 @@ export function WhatsAppShortcut() {
   return (
     <Link
       href={whatsappHref(province)}
+      aria-labelledby="whatsapp-title whatsapp-action"
       prefetch={false}
       className={styles.shortcut}
     >
@@ -21,9 +22,9 @@ export function WhatsAppShortcut() {
           size={30}
           aria-hidden="true"
         />
-        <h2>Grupos de WhatsApp</h2>
+        <h2 id="whatsapp-title">Grupos de WhatsApp</h2>
         <p>Compartí experiencias y conocé recursos de tu zona.</p>
-        <span className={styles.action}>
+        <span id="whatsapp-action" className={styles.action}>
           Ver grupos por provincia <ArrowRight size={17} aria-hidden="true" />
         </span>
       </article>
