@@ -19,6 +19,7 @@ import {
 } from "@/features/services/search-selection";
 import { getServiceCatalog } from "@/features/services/repository";
 import { CommunityArt } from "@/components/community-art";
+import { GuideShortcuts } from "@/features/guides/guide-nav";
 import { categories } from "@/lib/catalog";
 
 export const metadata = publicMetadata("/");
@@ -59,14 +60,21 @@ export default async function Home() {
           <div className="search-card home-search">
             <h2 className="home-search-heading">Buscar avisos</h2>
             <p className="home-search-description">
-              Encontrá profesionales disponibles o solicitudes de personas que
-              buscan apoyo.
+              Elegí un servicio o una zona. También podés buscar sin completar
+              los campos para ver todos los avisos.
             </p>
-            <SearchForm services={catalog.data} status={catalog.status} />
+            <SearchForm
+              services={catalog.data}
+              status={catalog.status}
+              required={false}
+            />
           </div>
         </div>
       </section>
 
+      <div className="container">
+        <GuideShortcuts />
+      </div>
       <section
         className="container section explore-section"
         aria-labelledby="explorar"
@@ -88,6 +96,7 @@ export default async function Home() {
             return (
               <SearchLink
                 pathname="/directorio"
+                showResults
                 className={`category-card category-${index}`}
                 query={{ categoria: category.id }}
                 key={category.id}

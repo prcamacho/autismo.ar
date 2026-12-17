@@ -1,5 +1,10 @@
 import type { Metadata, MetadataRoute } from "next";
 import { isProductionSite, PRODUCTION_ORIGIN } from "./site-url";
+import {
+  guidePath,
+  guideTopics,
+  type GuideSlug,
+} from "../features/guides/topics";
 
 const publicPages = [
   "/",
@@ -8,6 +13,8 @@ const publicPages = [
   "/comunidad",
   "/directorio",
   "/articulos",
+  "/recursos",
+  ...(Object.keys(guideTopics) as GuideSlug[]).map(guidePath),
 ] as const;
 
 type Environment = Record<string, string | undefined>;

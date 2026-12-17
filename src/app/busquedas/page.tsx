@@ -21,6 +21,7 @@ import {
   privateMetadata,
 } from "@/features/exchanges/components/shared";
 import { SearchForm } from "@/features/services/search-form";
+import { SearchHelp } from "@/features/services/search-help";
 import { DeletionPending } from "@/features/exchanges/components/participation-notice";
 import { getServiceCatalog } from "@/features/services/repository";
 import { getProvinceName } from "@/lib/geography";
@@ -90,6 +91,11 @@ export default async function SearchesPage({
     /* An unknown URL filter never becomes a fabricated location. */
   }
   const href = `/busquedas?${new URLSearchParams({ tipo: kind, service, province, place, modality, availability })}`;
+  const broader = new URLSearchParams({ tipo: kind });
+  if (service) broader.set("service", service);
+  if (place && province) broader.set("province", province);
+  if (modality) broader.set("modality", modality);
+  if (availability) broader.set("availability", availability);
   return (
     <>
       <PageIntro
@@ -117,7 +123,11 @@ export default async function SearchesPage({
             modality={modality}
             availability={availability}
           />
-          <div className={`${styles.stack} ${styles.searchResults}`}>
+          <div
+            id="resultados"
+            tabIndex={-1}
+            className={`${styles.stack} ${styles.searchResults}`}
+          >
             {context.deletionPending ? (
               <DeletionPending />
             ) : (
@@ -157,13 +167,19 @@ export default async function SearchesPage({
             ) : !invalidFilters &&
               result.status === "ready" &&
               result.data.length === 0 ? (
-              <EmptyPanel title="Todavía no hay publicaciones para esta búsqueda">
-                <p>
-                  Probá con otra zona o servicio.
-                  {!context.deletionPending &&
-                    " También podés publicar una búsqueda o tu disponibilidad."}
-                </p>
-              </EmptyPanel>
+              <SearchHelp
+                title="Todavía no hay publicaciones para esta búsqueda"
+                description={
+                  context.deletionPending
+                    ? "Probá con otra zona o servicio."
+                    : kind === "offer"
+                      ? "Podés publicar qué apoyo necesitás. Si otra persona quiere escribirte, vos decidís si aceptás el contacto."
+                      : "Podés publicar tu disponibilidad para que quienes buscan apoyo encuentren tus horarios."
+                }
+                category={kind === "offer" ? "profesionales" : ""}
+                broaderHref={province ? `/busquedas?${broader}` : undefined}
+                provinceLabel={place ? getProvinceName(province) : undefined}
+              />
             ) : null}
             <div className={styles.cards}>
               {result.data.slice(0, EXCHANGE_LIMITS.pageSize).map((listing) => (

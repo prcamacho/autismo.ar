@@ -33,7 +33,7 @@ export function OrientationExplorer() {
     if (age) params.set("edad", age);
     if (province) params.set("province", province);
     if (province && place?.province === province) params.set("place", place.id);
-    return `/directorio?${params}`;
+    return `/directorio?${params}#resultados`;
   }
   function validateLocation(event: MouseEvent<HTMLAnchorElement>) {
     const invalidInput =
@@ -46,10 +46,10 @@ export function OrientationExplorer() {
   return (
     <div className={styles.stack}>
       <div className={styles.callout}>
-        <strong>Elegí una zona, si te sirve</strong>
+        <h2>Buscar recursos por zona</h2>
         <p>
-          Para incluir una localidad, seleccionala de la lista. Los resultados
-          también incluyen recursos nacionales y provinciales pertinentes.
+          Elegí una opción de abajo para buscar en todo el país. Si querés ver
+          recursos cercanos, primero indicá tu provincia o localidad.
         </p>
         <div className="form-grid" ref={locationFields}>
           <PlacePicker
@@ -67,10 +67,7 @@ export function OrientationExplorer() {
               <span className="icon-box">
                 <Icon size={23} aria-hidden="true" />
               </span>
-              <h2 style={{ fontSize: 21 }}>{topic.title}</h2>
-              <p>
-                <strong>{topic.question}</strong>
-              </p>
+              <h3>{topic.title}</h3>
               <p>{topic.description}</p>
               <Link
                 className="text-link"
@@ -78,7 +75,8 @@ export function OrientationExplorer() {
                 onClick={validateLocation}
                 onAuxClick={validateLocation}
               >
-                Explorar recursos <ArrowRight size={16} aria-hidden="true" />
+                {topic.action}
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
               {"related" in topic && (
                 <Link

@@ -13,7 +13,7 @@ const production = {
 };
 const blocked = { robots: { index: false, follow: false } };
 
-test("solo las seis entradas públicas tienen URL canónica en el mapa", () => {
+test("solo las entradas públicas y las guías tienen URL canónica en el mapa", () => {
   const paths = [
     "/",
     "/orientacion",
@@ -21,6 +21,12 @@ test("solo las seis entradas públicas tienen URL canónica en el mapa", () => {
     "/comunidad",
     "/directorio",
     "/articulos",
+    "/recursos",
+    "/recursos/primeros-pasos",
+    "/recursos/escuela",
+    "/recursos/cud",
+    "/recursos/profesionales",
+    "/recursos/comunicacion",
   ] as const;
   const entries = paths.map((path) => {
     const url = "https://autismo.ar" + path;

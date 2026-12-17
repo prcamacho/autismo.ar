@@ -1,13 +1,25 @@
 import { categories } from "@/lib/catalog";
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { ServiceMultiPicker } from "@/features/services/multi-picker";
 import { PlacePicker } from "@/features/services/search-form";
 import { COVERAGES, type Service } from "@/features/services/model";
 import type { Place } from "@/features/locations/model";
 import { PROVINCES } from "@/lib/geography";
+import { isPublicHttpUrl } from "@/lib/public-url";
 import { ageGroups, type ResourceInput } from "@/features/resources/validation";
 import { DuplicateFinder } from "./duplicate-finder";
 import styles from "@/components/ui.module.css";
+import formStyles from "./contribution-form.module.css";
+
+function validatePublicLink(event: ChangeEvent<HTMLInputElement>) {
+  const input = event.currentTarget;
+  const link = input.value.trim();
+  input.setCustomValidity(
+    link && !isPublicHttpUrl(link)
+      ? "Usá un enlace público que empiece con http:// o https:// y no incluya credenciales."
+      : "",
+  );
+}
 
 export function ContributionFields({
   defaults,
@@ -37,72 +49,112 @@ export function ContributionFields({
   );
   const [province, setProvince] = useState(defaults.province ?? "");
   const [place, setPlace] = useState<Place | null>(initialPlace ?? null);
+  const hasDetails = Boolean(
+    resourceId ||
+    defaults.website ||
+    defaults.phone ||
+    defaults.hours ||
+    defaults.coverage ||
+    defaults.ageGroups?.length,
+  );
+  const serviceRequired = selectedCategories.some(
+    (id) => id === "profesionales" || id === "centros",
+  );
   return (
     <>
-      <div className="form-field">
-        <label htmlFor="name">Nombre del recurso *</label>
-        <input
-          id="name"
-          name="name"
-          minLength={3}
-          maxLength={160}
-          required
-          value={name}
-          onChange={(e) => onNameChange(e.target.value)}
-          placeholder="Nombre del lugar, profesional o servicio"
+      <fieldset className={formStyles.group}>
+        <legend>1. Datos del recurso</legend>
+        <div className={formStyles.intro}>
+          <div className="form-field">
+            <label htmlFor="name">Nombre del recurso *</label>
+            <p className={styles.meta} id="name-hint">
+              Usá el nombre que figura en la fuente, con al menos 3 caracteres.
+            </p>
+            <input
+              id="name"
+              name="name"
+              aria-describedby="name-hint"
+              minLength={3}
+              maxLength={160}
+              required
+              value={name}
+              onChange={(e) => onNameChange(e.target.value)}
+              placeholder="Nombre del lugar, profesional o servicio"
+            />
+          </div>
+          {!resourceId && <DuplicateFinder name={name} />}
+        </div>
+        <fieldset>
+          <legend>Tipo de recurso * · Elegí una o más opciones</legend>
+          <div className={styles.choices}>
+            {categories.map((c, index) => (
+              <label
+                htmlFor={`category-${c.id}`}
+                className={styles.choice}
+                key={c.id}
+              >
+                <input
+                  id={`category-${c.id}`}
+                  name="categoryIds"
+                  type="checkbox"
+                  value={c.id}
+                  checked={selectedCategories.includes(c.id)}
+                  ref={
+                    index === 0
+                      ? (input) => {
+                          input?.setCustomValidity(
+                            selectedCategories.length
+                              ? ""
+                              : "Elegí al menos un tipo de recurso.",
+                          );
+                        }
+                      : undefined
+                  }
+                  onChange={(event) =>
+                    setSelectedCategories(
+                      event.target.checked
+                        ? [...selectedCategories, c.id]
+                        : selectedCategories.filter((id) => id !== c.id),
+                    )
+                  }
+                />
+                {c.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <ServiceMultiPicker
+          services={services}
+          initial={defaults.serviceIds}
+          required={serviceRequired}
         />
-      </div>
-      {!resourceId && <DuplicateFinder name={name} />}
-      <fieldset>
-        <legend>¿Qué tipo de recurso es? *</legend>
-        <div className={styles.choices}>
-          {categories.map((c) => (
-            <label className={styles.choice} key={c.id}>
-              <input
-                name="categoryIds"
-                type="checkbox"
-                value={c.id}
-                defaultChecked={defaults.categoryIds?.includes(c.id)}
-                onChange={(event) =>
-                  setSelectedCategories(
-                    event.target.checked
-                      ? [...selectedCategories, c.id]
-                      : selectedCategories.filter((id) => id !== c.id),
-                  )
-                }
-              />
-              {c.name}
-            </label>
-          ))}
+        <div className="form-field">
+          <label htmlFor="description">Qué ofrece *</label>
+          <p id="description-hint" className={styles.meta}>
+            Describí el servicio en al menos 30 caracteres. Por ejemplo,
+            «Orienta a familias sobre los trámites de inscripción escolar».
+          </p>
+          <textarea
+            id="description"
+            name="description"
+            aria-describedby="description-hint"
+            rows={3}
+            minLength={30}
+            maxLength={2000}
+            required
+            defaultValue={defaults.description}
+            placeholder="Incluí solo datos que se puedan comprobar."
+          />
         </div>
       </fieldset>
-      <ServiceMultiPicker
-        services={services}
-        initial={defaults.serviceIds}
-        required={selectedCategories.some(
-          (id) => id === "profesionales" || id === "centros",
-        )}
-      />
-      <div className="form-field">
-        <label htmlFor="description">Qué ofrece *</label>
-        <textarea
-          id="description"
-          name="description"
-          rows={4}
-          minLength={30}
-          maxLength={2000}
-          required
-          defaultValue={defaults.description}
-          placeholder="Servicios y modalidades que se pueden comprobar en una fuente. Evitá valoraciones personales."
-        />
-      </div>
-      <fieldset className={styles.section}>
-        <legend>Ubicación y alcance</legend>
+      <fieldset className={formStyles.group}>
+        <legend>2. Ubicación y alcance</legend>
         <div className="form-field">
-          <label htmlFor="scope">¿A quiénes alcanza? *</label>
+          <label htmlFor="scope">¿Dónde está disponible? *</label>
           <select
             id="scope"
             name="scope"
+            required
             value={scope}
             onChange={(e) =>
               onScopeChange(e.target.value as ResourceInput["scope"])
@@ -154,119 +206,157 @@ export function ContributionFields({
           </div>
         )}
       </fieldset>
-      <fieldset className={styles.section}>
-        <legend>Datos que ayudan a decidir</legend>
-        <div className="form-grid">
-          <div className="form-field">
-            <label htmlFor="website-resource">Sitio o perfil público</label>
-            <input
-              id="website-resource"
-              name="website"
-              type="url"
-              maxLength={1000}
-              defaultValue={defaults.website}
-              placeholder="https://"
-            />
-          </div>
-          <div className="form-field">
-            <label htmlFor="phone">Teléfono público del recurso</label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              maxLength={80}
-              defaultValue={defaults.phone}
-            />
-          </div>
-        </div>
-        <div className="form-field">
-          <label htmlFor="hours">Horarios o modalidad de atención</label>
-          <input
-            id="hours"
-            name="hours"
-            maxLength={300}
-            defaultValue={defaults.hours}
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="coverage">Obras sociales o cobertura informada</label>
-          <select
-            id="coverage"
-            name="coverage"
-            defaultValue={
-              COVERAGES.some((value) => value === defaults.coverage)
-                ? defaults.coverage
-                : ""
-            }
-          >
-            {COVERAGES.map((value) => (
-              <option key={value} value={value}>
-                {value || "Sin informar"}
-              </option>
-            ))}
-          </select>
-          <p className={styles.meta}>
-            Incluí solo lo que la fuente informa. La cobertura y los turnos
-            pueden cambiar.
-          </p>
-        </div>
-        <fieldset>
-          <legend>Edades atendidas, si están informadas</legend>
-          <div className={styles.choices}>
-            {ageGroups.map((age) => (
-              <label key={age} className={styles.choice}>
-                <input
-                  name="ageGroups"
-                  type="checkbox"
-                  value={age}
-                  defaultChecked={defaults.ageGroups?.includes(age)}
-                />
-                {age}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </fieldset>
-      <fieldset className={styles.section}>
-        <legend>Fuente y contexto</legend>
+      <fieldset className={formStyles.group}>
+        <legend>3. Fuente y revisión</legend>
         <div className="form-field">
           <label htmlFor="sourceUrl">Enlace a la fuente *</label>
+          <p id="source-hint" className={styles.meta}>
+            Pegá el enlace directo a la página oficial o la publicación que
+            confirma los datos.
+          </p>
           <input
             id="sourceUrl"
             name="sourceUrl"
             type="url"
+            aria-describedby="source-hint"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={validatePublicLink}
             maxLength={1000}
             required
             defaultValue={sourceUrl}
             placeholder="https://"
           />
-          <p className={styles.meta}>
-            Página oficial, publicación del recurso u otra fuente pública que
-            permita revisar el dato.
-          </p>
         </div>
         <div className="form-field">
-          <label htmlFor="note">Qué comprobaste o qué querés corregir *</label>
+          <label htmlFor="note">
+            {resourceId ? "Qué cambió" : "Qué comprobaste"} *
+          </label>
+          <p className={styles.meta} id="note-hint">
+            Escribí al menos 10 caracteres para quienes revisen tu aporte. Si
+            tenés relación con el recurso, aclaralo acá.
+          </p>
           <textarea
             id="note"
             name="note"
+            aria-describedby="note-hint"
             minLength={10}
             maxLength={1000}
-            rows={3}
+            rows={2}
             required
             defaultValue={note}
+            placeholder={
+              resourceId
+                ? "Por ejemplo, el sitio oficial informa un nuevo horario."
+                : "Por ejemplo, confirmé los servicios en la página del centro."
+            }
           />
-          <p className={styles.meta}>
-            Si tenés relación con el recurso, aclaralo acá. Este contexto
-            acompaña la revisión; no es una reseña.
-          </p>
         </div>
-        <label className={styles.choice}>
-          <input name="consent" type="checkbox" required />
-          Confirmo que puedo compartir esta información pública del recurso. No
-          incluye datos de menores, historias clínicas ni contactos privados.
-        </label>
       </fieldset>
+      <details
+        className={formStyles.disclosure}
+        open={hasDetails}
+        onInvalidCapture={(event) => {
+          event.currentTarget.open = true;
+        }}
+      >
+        <summary>Contacto, horarios, cobertura y edades (opcional)</summary>
+        <div className={formStyles.group}>
+          <div className="form-grid">
+            <div className="form-field">
+              <label htmlFor="website-resource">Sitio o perfil público</label>
+              <input
+                id="website-resource"
+                name="website"
+                type="url"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                onChange={validatePublicLink}
+                maxLength={1000}
+                defaultValue={defaults.website}
+                placeholder="https://"
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="phone">Teléfono público del recurso</label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                maxLength={80}
+                defaultValue={defaults.phone}
+              />
+            </div>
+          </div>
+          <div className="form-field">
+            <label htmlFor="hours">Horarios o modalidad de atención</label>
+            <input
+              id="hours"
+              name="hours"
+              maxLength={300}
+              defaultValue={defaults.hours}
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="coverage">
+              Obras sociales o cobertura informada
+            </label>
+            <p className={styles.meta} id="coverage-hint">
+              Incluí solo lo que la fuente informa. La cobertura y los turnos
+              pueden cambiar.
+            </p>
+            <select
+              id="coverage"
+              name="coverage"
+              aria-describedby="coverage-hint"
+              defaultValue={
+                COVERAGES.some((value) => value === defaults.coverage)
+                  ? defaults.coverage
+                  : ""
+              }
+            >
+              {COVERAGES.map((value) => (
+                <option key={value} value={value}>
+                  {value || "Sin informar"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <fieldset>
+            <legend>Edades atendidas, si están informadas</legend>
+            <div className={styles.choices}>
+              {ageGroups.map((age) => (
+                <label
+                  key={age}
+                  htmlFor={`age-${age}`}
+                  className={styles.choice}
+                >
+                  <input
+                    id={`age-${age}`}
+                    name="ageGroups"
+                    type="checkbox"
+                    value={age}
+                    defaultChecked={defaults.ageGroups?.includes(age)}
+                  />
+                  {age}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </details>
+      <label htmlFor="contribution-consent" className={styles.choice}>
+        <input
+          id="contribution-consent"
+          name="consent"
+          type="checkbox"
+          required
+        />
+        Confirmo que puedo compartir esta información pública del recurso. No
+        incluye datos de menores, historias clínicas ni contactos privados. *
+      </label>
     </>
   );
 }

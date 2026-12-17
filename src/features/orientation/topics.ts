@@ -2,7 +2,7 @@ export const orientationTopics = [
   {
     id: "atencion",
     title: "Busco un profesional o centro",
-    question: "¿Dónde atienden y qué cobertura tienen?",
+    action: "Buscar profesionales",
     description:
       "Contactos, edades atendidas y cobertura informada, con sus fuentes y fechas.",
     category: "profesionales",
@@ -12,7 +12,7 @@ export const orientationTopics = [
   {
     id: "escuela",
     title: "Necesito apoyos para la escuela",
-    question: "¿Cómo encuentro apoyo educativo?",
+    action: "Buscar apoyos escolares",
     description:
       "Recursos de educación y acompañamiento para distintas trayectorias.",
     category: "educacion",
@@ -21,7 +21,7 @@ export const orientationTopics = [
   {
     id: "tramites",
     title: "Quiero orientarme con un trámite",
-    question: "¿Dónde encuentro información sobre CUD o prestaciones?",
+    action: "Buscar organismos",
     description:
       "Organismos y recursos de derechos. Revisá siempre la jurisdicción y la fuente del requisito.",
     category: "derechos",
@@ -30,7 +30,7 @@ export const orientationTopics = [
   {
     id: "traslados",
     title: "Necesito resolver un traslado",
-    question: "¿Qué opciones hay en mi zona?",
+    action: "Buscar transporte",
     description:
       "Servicios de transporte y recursos para viajar, junto con información nacional.",
     category: "transporte",
@@ -39,7 +39,7 @@ export const orientationTopics = [
   {
     id: "redes",
     title: "Busco una red de apoyo",
-    question: "¿Con quién puedo compartir el camino?",
+    action: "Buscar redes de apoyo",
     description:
       "Grupos y espacios comunitarios con información pública para contactarlos.",
     category: "comunidad",
@@ -48,7 +48,7 @@ export const orientationTopics = [
   {
     id: "vida-adulta",
     title: "Busco apoyos para la vida adulta",
-    question: "¿Qué recursos atienden a personas adultas?",
+    action: "Buscar recursos para adultos",
     description:
       "Explorá todas las categorías filtrando por adultez. Los recursos sin edades informadas no aparecen en ese filtro.",
     category: "",

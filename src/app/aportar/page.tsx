@@ -16,6 +16,7 @@ import {
 } from "@/features/resources/repository";
 import type { ResourceInput } from "@/features/resources/validation";
 import styles from "@/components/ui.module.css";
+import formStyles from "@/features/community/contribution-form.module.css";
 import { getServiceCatalog } from "@/features/services/repository";
 import { getPlaces } from "@/features/locations/catalog";
 
@@ -94,29 +95,35 @@ export default async function ContributePage({
   try {
     initialPlace = defaults.placeId ? getPlaces([defaults.placeId])[0] : null;
   } catch {}
+  const available = status === "ready" && catalog.status === "ready";
+  const form = (
+    <ContributionForm
+      services={catalog.data}
+      initialPlace={initialPlace}
+      key={`${resource?.data?.id || "new"}:${resource?.data?.version || 0}:${restore || 0}:${category || ""}:${province}:${defaults.locality || ""}`}
+      defaults={defaults}
+      resourceId={resource?.data?.id}
+      version={resource?.data?.version}
+      sourceUrl={source}
+      canSubmit={Boolean(viewer && available)}
+    />
+  );
   return (
     <>
       <PageIntro
         eyebrow="Aportar información"
-        title="Aportar o corregir información"
-        description="Sumá un recurso o ayudá a mantenerlo actualizado. Las fuentes y la revisión de otras personas lo convierten en información compartida."
+        title={resourceId ? "Corregir una ficha" : "Aportar al directorio"}
+        description={
+          resourceId
+            ? "Indicá qué dato cambió y dónde se puede comprobar."
+            : "Ayudá a otras personas a encontrar servicios, instituciones y redes de apoyo."
+        }
       />
       <div className="container section-small">
         <div className={styles.stack}>
           <ConnectionNotice status={status} />
           {catalog.status !== status && (
             <ConnectionNotice status={catalog.status} />
-          )}
-          {status === "ready" && catalog.status === "ready" && !viewer && (
-            <div className={styles.callout}>
-              <strong>
-                Ingresá antes de completar el formulario para poder enviar tu
-                aporte.
-              </strong>
-              <AccountLink className="text-link">
-                Ingresar o crear mi cuenta
-              </AccountLink>
-            </div>
           )}
           {resourceId && !resource?.data ? (
             <p>
@@ -125,19 +132,64 @@ export default async function ContributePage({
             </p>
           ) : (
             <div className={styles.layout}>
-              <ContributionForm
-                services={catalog.data}
-                initialPlace={initialPlace}
-                key={`${resource?.data?.id || "new"}:${resource?.data?.version || 0}:${restore || 0}:${category || ""}:${province}:${defaults.locality || ""}`}
-                defaults={defaults}
-                resourceId={resource?.data?.id}
-                version={resource?.data?.version}
-                sourceUrl={source}
-                canSubmit={Boolean(
-                  viewer && status === "ready" && catalog.status === "ready",
-                )}
-              />
+              {available && !viewer ? (
+                <div className={styles.stack}>
+                  <section className={styles.card}>
+                    <h2>¿Qué necesitás para aportar?</h2>
+                    <ol className={formStyles.preparation}>
+                      <li>
+                        <strong>Ingresá con tu correo.</strong> Te enviamos un
+                        código y volvés a esta página.
+                      </li>
+                      <li>
+                        <strong>Contá qué ofrece el recurso y dónde.</strong> Si
+                        ya tiene una ficha, podés proponer una corrección.
+                      </li>
+                      <li>
+                        <strong>Agregá un enlace público.</strong> Sirve para
+                        verificar la información antes de publicarla.
+                      </li>
+                    </ol>
+                    <div className={styles.actions}>
+                      <AccountLink className="button">
+                        Ingresar o crear mi cuenta
+                      </AccountLink>
+                      {!resourceId && (
+                        <Link className="text-link" href="/directorio">
+                          Ver si ya hay una ficha
+                        </Link>
+                      )}
+                    </div>
+                  </section>
+                  <details className={formStyles.disclosure}>
+                    <summary>Ver el formulario sin enviar</summary>
+                    {form}
+                  </details>
+                </div>
+              ) : (
+                form
+              )}
               <aside className={styles.stack}>
+                {!viewer && available && (
+                  <div className={styles.card}>
+                    <h3>¿Querés publicar otra cosa?</h3>
+                    <Link
+                      className="text-link"
+                      href="/busquedas/nueva?tipo=request"
+                    >
+                      Buscar un profesional
+                    </Link>
+                    <Link
+                      className="text-link"
+                      href="/busquedas/nueva?tipo=offer"
+                    >
+                      Ofrecer mis servicios
+                    </Link>
+                    <Link className="text-link" href="/articulos/nuevo">
+                      Escribir un artículo
+                    </Link>
+                  </div>
+                )}
                 <div className={styles.card}>
                   <ListChecks size={25} aria-hidden="true" />
                   <h3>Un aporte, varias miradas</h3>
@@ -150,15 +202,17 @@ export default async function ContributePage({
                     Cómo construimos la información
                   </Link>
                 </div>
-                <div className={styles.card}>
-                  <ShieldCheck size={25} aria-hidden="true" />
-                  <h3>Compartir con cuidado</h3>
-                  <p>
-                    Usá contactos públicos y fuentes consultables. Las
-                    experiencias personales tendrán un espacio propio cuando
-                    esté preparado.
-                  </p>
-                </div>
+                {viewer && (
+                  <div className={styles.card}>
+                    <ShieldCheck size={25} aria-hidden="true" />
+                    <h3>Compartir con cuidado</h3>
+                    <p>
+                      Usá datos de contacto públicos. Evitá compartir
+                      información médica, domicilios particulares o datos de
+                      menores.
+                    </p>
+                  </div>
+                )}
               </aside>
             </div>
           )}

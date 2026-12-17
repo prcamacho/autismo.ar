@@ -66,10 +66,12 @@ export function SearchSelectionProvider({
 export function SearchLink({
   pathname,
   query,
+  showResults = false,
   ...props
 }: {
   pathname: SearchDestination;
   query?: SearchQuery;
+  showResults?: boolean;
   className?: string;
   "aria-current"?: "page";
   children: ReactNode;
@@ -78,7 +80,10 @@ export function SearchLink({
   return (
     <Link
       {...props}
-      href={searchHref(pathname, selection, query)}
+      href={
+        searchHref(pathname, selection, query) +
+        (showResults ? "#resultados" : "")
+      }
       prefetch={false}
     />
   );

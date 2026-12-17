@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useState, startTransition } from "react";
+import { useState, startTransition } from "react";
 import Link from "next/link";
 import { Upload } from "lucide-react";
 import type { ResourceInput } from "@/features/resources/validation";
 import { submitProposal } from "./actions";
-import { type ActionResult } from "@/lib/result";
+import { useRecoverableAction } from "@/lib/use-recoverable-action";
+import { ActionRecovery } from "@/components/action-recovery";
 import styles from "@/components/ui.module.css";
+import formStyles from "./contribution-form.module.css";
 import { ContributionFields } from "./contribution-fields";
 import { DRAFT_MAX_BYTES, parseDraft } from "./draft";
 import type { Service } from "@/features/services/model";
@@ -40,16 +42,16 @@ export function ContributionForm({
   const [scope, setScope] = useState(defaults.scope || "national");
   const [name, setName] = useState(defaults.name || "");
   const [localMessage, setLocalMessage] = useState("");
-  const [state, dispatch, pending] = useActionState<ActionResult, FormData>(
-    submitProposal,
-    {},
-  );
+  const [importing, setImporting] = useState(false);
+  const { state, dispatch, pending } = useRecoverableAction(submitProposal);
   async function importDraft(file?: File) {
     if (!file) return;
     if (file.size > DRAFT_MAX_BYTES) {
       setLocalMessage("El archivo es demasiado grande para ser un borrador.");
       return;
     }
+    setImporting(true);
+    setLocalMessage("");
     try {
       const draft = parseDraft(await file.text(), resourceId, version);
       let place: Place | null = null;
@@ -89,6 +91,8 @@ export function ContributionForm({
           ? error.message
           : "No pudimos leer este borrador.",
       );
+    } finally {
+      setImporting(false);
     }
   }
   if (state.ok && state.id)
@@ -107,30 +111,45 @@ export function ContributionForm({
     );
   return (
     <form
-      className={`${styles.card} ${styles.form}`}
+      className={`${styles.card} ${styles.form} ${formStyles.form}`}
+      aria-labelledby="contribution-title"
+      method="post"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!canSubmit || pending) return;
+        if (!canSubmit || pending || importing || state.outdated) return;
         const data = new FormData(e.currentTarget);
+        setLocalMessage("");
         startTransition(() => dispatch(data));
       }}
     >
-      <div className={styles.topline}>
-        <h2>{resourceId ? "Proponer una corrección" : "Sumar un recurso"}</h2>
-        <span className={styles.status}>
-          {canSubmit ? "Revisión antes de publicar" : "Envío no disponible"}
-        </span>
-      </div>
-      {!canSubmit && (
-        <p className={styles.meta}>
-          Si salís de esta página o la recargás, se pierden los datos que
-          completaste.
+      <div className={formStyles.intro}>
+        <div className={styles.topline}>
+          <h2 id="contribution-title">
+            {resourceId ? "Proponer una corrección" : "Sumar un recurso"}
+          </h2>
+          <span className={styles.status}>
+            {canSubmit ? "Revisión antes de publicar" : "Envío no disponible"}
+          </span>
+        </div>
+        <p>
+          {resourceId
+            ? "Cambiá solo los datos que quieras corregir y revisá el enlace a la fuente."
+            : "Tené a mano un enlace público que permita comprobar los datos del recurso."}{" "}
+          Los campos con * son obligatorios.
         </p>
-      )}
-      <p className={styles.meta}>
-        Los campos con * son obligatorios. Dejá vacíos los datos que no conocés.
-      </p>
-      <fieldset disabled={pending} key={initial.key} className={styles.stack}>
+        {!canSubmit && (
+          <p className={styles.meta}>
+            Si salís de esta página o la recargás, se pierden los datos que
+            completaste.
+          </p>
+        )}
+      </div>
+      <fieldset
+        disabled={pending || importing}
+        key={initial.key}
+        className={styles.stack}
+      >
+        <legend className="sr-only">Datos del aporte</legend>
         <input type="hidden" name="resourceId" value={resourceId} />
         <input type="hidden" name="baseVersion" value={version} />
         <ContributionFields
@@ -146,29 +165,53 @@ export function ContributionForm({
           initialPlace={initial.place}
         />
         {canSubmit && (
-          <div className={styles.actions}>
-            <button className="button" type="submit">
-              {pending ? "Enviando…" : "Enviar a revisión"}
-            </button>
+          <div className={formStyles.intro}>
+            <p id="review-hint">
+              Tu aporte pasa a revisión. Podés seguir su estado en Mi cuenta.
+            </p>
+            <div className={styles.actions}>
+              <button
+                className="button"
+                type="submit"
+                disabled={state.outdated}
+                aria-describedby="review-hint"
+              >
+                {pending ? "Enviando…" : "Enviar a revisión"}
+              </button>
+            </div>
           </div>
         )}
-        <details className={styles.details}>
+        <div aria-live="polite" className={formStyles.result}>
+          {!pending && !importing && !localMessage && state.message && (
+            <p className={styles.feedback}>{state.message}</p>
+          )}
+        </div>
+        <details className={formStyles.disclosure}>
           <summary>
             <Upload size={16} aria-hidden="true" /> Cargar un borrador anterior
           </summary>
           <div className="form-field">
             <label htmlFor="draft-file">Archivo del borrador (.json)</label>
+            <p id="draft-hint" className={styles.meta}>
+              El archivo reemplaza lo que escribiste. Revisá los datos y volvé a
+              confirmar el permiso antes de enviar.
+            </p>
             <input
               type="file"
               id="draft-file"
+              aria-describedby="draft-hint"
               accept="application/json,.json"
-              onChange={(e) => void importDraft(e.target.files?.[0])}
+              onChange={(e) => {
+                void importDraft(e.target.files?.[0]);
+                e.target.value = "";
+              }}
             />
           </div>
         </details>
       </fieldset>
-      <div aria-live="polite">
-        {state.message && <p className={styles.feedback}>{state.message}</p>}
+      {state.outdated && <ActionRecovery />}
+      <div aria-live="polite" className={formStyles.result}>
+        {importing && <p>Cargando borrador…</p>}
         {localMessage && <p className={styles.feedback}>{localMessage}</p>}
       </div>
       <noscript>

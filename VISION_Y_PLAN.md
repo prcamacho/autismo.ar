@@ -10,7 +10,7 @@ La presentación pública se centra en este propósito y su utilidad, sin atribu
 
 La comunidad aporta información, propone correcciones y ayuda a comprobarla, con una dinámica inspirada en las contribuciones de Google Maps. El objetivo es reducir progresivamente la intervención administrativa mediante buenas herramientas y colaboradores confiables. No se presupone que una plataforma comunitaria pueda funcionar sin moderación, especialmente al comenzar.
 
-El proyecto nace sin un directorio propio ni contenido comunitario cargado. La biblioteca permanece en preparación. La escuela de Ian continúa como proyecto independiente: su integración fue eliminada del código de autismo.ar por decisión del responsable. Posteriormente se retiró su servicio alojado; se conserva su repositorio y no se modificaron datos del dispositivo.
+El proyecto nace sin un directorio propio ni contenido comunitario cargado. El 17 de diciembre de 2026 se incorporaron a la Biblioteca cinco guías con fuentes oficiales para orientar las primeras consultas, la inclusión escolar, el CUD, la búsqueda de profesionales y la comunicación cotidiana. La escuela de Ian continúa como proyecto independiente. Su integración se eliminó del código de autismo.ar por decisión del responsable. Posteriormente se retiró su servicio alojado. Se conserva su repositorio y no se modificaron datos del dispositivo.
 
 ## 2. Principios que deben guiar las decisiones
 

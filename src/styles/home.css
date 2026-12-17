@@ -44,6 +44,7 @@
   background: var(--icon-blue);
 }
 .hero h1 {
+  text-wrap: balance;
   font-size: clamp(1.625rem, 1.1rem + 1.6vw, 2.25rem);
   max-inline-size: 32ch;
   margin-block: 12px 10px;

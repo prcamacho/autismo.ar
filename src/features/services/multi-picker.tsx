@@ -21,22 +21,24 @@ export function ServiceMultiPicker({
         Servicios del catálogo
         {required ? " (elegí al menos uno)" : " (opcional)"}
       </legend>
-      <div className="chips">
-        {ids.map((id) => (
-          <span className="chip" key={id}>
-            {services.find((s) => s.id === id)?.name}
-            <input type="hidden" name="serviceIds" value={id} />
-            <button
-              type="button"
-              className={styles.remove}
-              aria-label={`Quitar ${services.find((s) => s.id === id)?.name}`}
-              onClick={() => setIds(ids.filter((x) => x !== id))}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-      </div>
+      {ids.length > 0 && (
+        <div className="chips">
+          {ids.map((id) => (
+            <span className="chip" key={id}>
+              {services.find((s) => s.id === id)?.name}
+              <input type="hidden" name="serviceIds" value={id} />
+              <button
+                type="button"
+                className={styles.remove}
+                aria-label={`Quitar ${services.find((s) => s.id === id)?.name}`}
+                onClick={() => setIds(ids.filter((x) => x !== id))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <ServicePicker
         key={ids.join(",")}
         services={services.filter((s) => !ids.includes(s.id))}
@@ -46,6 +48,7 @@ export function ServiceMultiPicker({
         }}
         name="add-service"
         label="Agregar servicio"
+        requestLink="no-match"
         required={required && ids.length === 0}
       />
     </fieldset>
