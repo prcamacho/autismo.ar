@@ -80,6 +80,87 @@ function local(): Ejecucion {
   };
 }
 
+type Acceso = {
+  omitir?: Network | "ambas";
+  aviso?: string;
+};
+
+async function comprobarAcceso(io?: Ejecucion): Promise<Acceso> {
+  try {
+    await (io ?? local()).powershell(
+      ["scripts/redes.ps1", "-Accion", "estado"],
+      100_000,
+    );
+    return {};
+  } catch (err) {
+    // Windows PowerShell puede cambiar los acentos del diagnóstico de Node.
+    // Sólo se reconocen las señales de estado. Nunca se copia la salida al informe.
+    const fallo = err as { stderr?: string; message?: string };
+    const texto = [fallo?.stderr, fallo?.message]
+      .join(" ")
+      .replace(/\s+/g, " ");
+    if (
+      /No se pudo verificar (instagram|facebook)\. HTTP \d{3}, \S+ de Meta 190\b/i.test(
+        texto,
+      )
+    ) {
+      return {
+        omitir: "ambas",
+        aviso:
+          "Meta rechazó la autorización compartida (código 190). Reconectá la página para reanudar Instagram y Facebook.",
+      };
+    }
+    if (
+      /Falta conectar la pagina en esta computadora|Se necesita el equipo de edición autorizado/.test(
+        texto,
+      )
+    ) {
+      return {
+        omitir: "ambas",
+        aviso:
+          "Falta la conexión local de la página de Meta para Instagram y Facebook.",
+      };
+    }
+    // Si estado falló en una sola cuenta, el publicador todavía debe verificar
+    // la otra antes de subir. Un fallo ajeno a una red no permite inferir su baja.
+    if (
+      /No se pudo verificar facebook|perfil oficial de facebook|permiso para publicar como p\S*gina de Facebook|v\S*nculo de la p\S*gina con la cuenta oficial/i.test(
+        texto,
+      )
+    )
+      return {
+        omitir: "facebook",
+        aviso:
+          "Facebook no pasó la comprobación de autorización. Se omitió su entrega.",
+      };
+    if (
+      /No se pudo verificar instagram|perfil oficial de instagram|cuota de (?:publicaci\S*n de )?Instagram/i.test(
+        texto,
+      )
+    )
+      return {
+        omitir: "instagram",
+        aviso:
+          "Instagram no pasó la comprobación de autorización o cuota. Se omitió su entrega.",
+      };
+    return {};
+  }
+}
+
+// Una comprobación por ejecución, incluso si hay varias notas. Sin pendientes
+// no se abren PowerShell ni el archivo protegido con DPAPI.
+export function entregaDelCiclo(io?: Ejecucion) {
+  let consulta: Promise<Acceso> | undefined;
+  return async (carpeta: string, articleUrl: string) => {
+    const acceso = await (consulta ??= comprobarAcceso(io));
+    const status =
+      acceso.omitir === "ambas"
+        ? null
+        : await distribuir(carpeta, articleUrl, io, acceso.omitir);
+    return { ...acceso, status };
+  };
+}
+
 async function existe(ruta: string) {
   try {
     return await lstat(ruta);
@@ -268,6 +349,7 @@ export async function distribuir(
   carpeta: string,
   articleUrl: string,
   io: Ejecucion = local(),
+  omitir?: Network,
 ): Promise<Distribucion> {
   try {
     const ruta = resolve(io.raiz, carpeta);
@@ -305,6 +387,7 @@ export async function distribuir(
     }
     await guardar(archivo, r);
     for (const red of ["instagram", "facebook"] as const) {
+      if (red === omitir) continue;
       if (await existe(join(dir, "pausa"))) break;
       const check = await comprobar(ruta, articleUrl);
       if (
