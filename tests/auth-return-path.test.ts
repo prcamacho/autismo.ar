@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { returnPath } from "../src/features/auth/return-path";
+import { PROVINCES } from "../src/lib/geography";
 
 test("el ingreso retoma los filtros por ID y descarta los textos escritos", () => {
   const query =
@@ -31,12 +32,38 @@ test("el ingreso retoma los filtros por ID y descarta los textos escritos", () =
   );
 });
 
+test("el ingreso vuelve al grupo elegido y reconstruye el ancla solo desde un ID válido", () => {
+  assert.equal(returnPath("/whatsapp"), "/whatsapp");
+  for (const { id } of PROVINCES) {
+    const path = `/whatsapp?province=${id}`;
+    const destination = `${path}#${id}`;
+    assert.equal(returnPath(path), destination);
+    assert.equal(returnPath(destination), destination);
+    assert.equal(
+      returnPath(`${path}&service=consulta&place=123&token=123456#otro`),
+      destination,
+    );
+  }
+  for (const query of [
+    "province=salta&province=jujuy",
+    "province=inexistente",
+    "province=salta%23otra",
+    "province=%2F%2Fexample.org",
+    "volver=https://example.org",
+  ]) {
+    assert.equal(returnPath(`/whatsapp?${query}`), "/whatsapp");
+  }
+});
+
 test("solo se vuelve a páginas internas conocidas", () => {
   for (const value of [
     null,
     [],
     "/cuenta",
     "/api/ubicaciones",
+    "/api/whatsapp?province=salta",
+    "/whatsapp/../cuenta",
+    "//whatsapp?province=salta",
     "/busquedas/../../",
     "//example.org",
     "/\\example.org",

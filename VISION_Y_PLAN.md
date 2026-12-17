@@ -108,6 +108,8 @@ La navegación principal ofrece **Por dónde empezar · Búsquedas · Artículos
 
 La franja superior de presentación se elimina en todas las rutas, sin texto, enlace ni espacio de reemplazo. Los nombres de enlaces y botones deben explicar su destino y distinguir buscar de publicar. Evitar bloques que repitan alcance, bienvenida o invitaciones a participar. Las iniciativas futuras se concentran en Proyecto y los estados vacíos se explican una sola vez, con una acción útil cuando exista. Conservar avisos de privacidad, revisión, errores y envíos no realizados allí donde sean necesarios.
 
+Desde el 17/12/2026, la portada también ofrece acceso a [Grupos de WhatsApp por provincia](./docs/DECISIONES.md#dec-014--grupos-de-whatsapp-por-provincia) entre el buscador y las guías. Cualquier persona puede consultar las jurisdicciones. Abrir una invitación exige una cuenta con correo verificado y una acción explícita. El grupo y su administración son externos a la web.
+
 ### Identidad y páginas vacías
 
 Aplicar el criterio de presentación neutral a portada, navegación, pie, páginas informativas, formularios, estados vacíos y metadatos. La frase de identidad es “Información que orienta. Una comunidad que conecta.” y la descripción principal es “Información y recursos sobre autismo en Argentina.” Esta pauta modifica el lenguaje, sin ampliar funciones ni cambiar los destinatarios de iniciativas específicas; ver [DEC-005](./docs/DECISIONES.md#dec-005--presentación-neutral-centrada-en-el-propósito).

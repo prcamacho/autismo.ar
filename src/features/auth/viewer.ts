@@ -4,7 +4,7 @@ import {
 } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
-export async function readViewer(client: SupabaseClient<Database>) {
+export async function readAuthUser(client: SupabaseClient<Database>) {
   const { data, error } = await client.auth.getUser();
   if (error) {
     if (
@@ -14,11 +14,16 @@ export async function readViewer(client: SupabaseClient<Database>) {
       return null;
     throw new Error("No pudimos comprobar la sesión. Volvé a intentar.");
   }
-  if (!data.user) return null;
+  return data.user;
+}
+
+export async function readViewer(client: SupabaseClient<Database>) {
+  const user = await readAuthUser(client);
+  if (!user) return null;
   const { data: member, error: membershipError } = await client
     .from("community_members")
     .select("role")
-    .eq("user_id", data.user.id)
+    .eq("user_id", user.id)
     .maybeSingle();
   if (membershipError) {
     throw new Error(
@@ -26,8 +31,8 @@ export async function readViewer(client: SupabaseClient<Database>) {
     );
   }
   return {
-    id: data.user.id,
-    email: data.user.email,
+    id: user.id,
+    email: user.email,
     moderator: member?.role === "moderator",
   };
 }

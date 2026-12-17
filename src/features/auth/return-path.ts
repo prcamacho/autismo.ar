@@ -1,3 +1,5 @@
+import { whatsappHref } from "../whatsapp/href";
+
 // Only navigation state belongs in the sign-in URL. Never carry free text, codes or redirects.
 const paths = new Set([
   "/busquedas",
@@ -40,6 +42,12 @@ const filters = [
 export function returnPath(value: unknown): string {
   if (typeof value !== "string" || value.length > 2048) return "/cuenta";
   const [path, query] = value.split("?", 2);
+  if (path === "/whatsapp") {
+    const provinces = new URLSearchParams(query?.split("#", 1)[0]).getAll(
+      "province",
+    );
+    return whatsappHref(provinces.length === 1 ? provinces[0] : undefined);
+  }
   if (
     !paths.has(path) &&
     !detail.test(path) &&

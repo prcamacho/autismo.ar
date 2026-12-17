@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { whatsappHref } from "@/features/whatsapp/href";
 import { PuzzleMark } from "@/components/puzzle-mark";
 
 export function SiteFooter() {
@@ -29,6 +30,9 @@ export function SiteFooter() {
         <div>
           <span className="footer-heading">Participar</span>
           <Link href="/proyecto">Sobre el proyecto</Link>
+          <Link href={whatsappHref()} prefetch={false}>
+            Grupos de WhatsApp
+          </Link>
           <Link href="/comunidad">Colaborar</Link>
           <Link href="/aportar">Aportar información</Link>
           <Link href="/cuenta">Mi cuenta</Link>

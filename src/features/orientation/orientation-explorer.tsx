@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { Place } from "@/features/locations/model";
 import { PlacePicker } from "@/features/services/search-form";
+import { whatsappHref } from "@/features/whatsapp/href";
 import { orientationTopics } from "./topics";
 import styles from "@/components/ui.module.css";
 
@@ -78,6 +79,16 @@ export function OrientationExplorer() {
                 {topic.action}
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
+              {topic.id === "redes" && (
+                <Link
+                  className="text-link"
+                  href={whatsappHref(province)}
+                  prefetch={false}
+                >
+                  Grupos de WhatsApp
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
               {"related" in topic && (
                 <Link
                   className="text-link"
