@@ -36,7 +36,23 @@ export function baja(texto: string, titulo: string, localidad: string) {
     return "cancelacion";
 }
 
-export async function revisarAgenda(row: EstadoNoticiaTest, raiz: string) {
+// No tenemos una hora de cierre estructurada. El mismo día puede haber terminado.
+export function permiteDifusion(
+  row: Pick<EstadoNoticiaTest, "id" | "expiresOn" | "agendaDate">,
+  hoy: string,
+  agendasVerificadas: ReadonlySet<string>,
+) {
+  if (row.expiresOn && row.expiresOn < hoy) return false;
+  return (
+    !row.agendaDate || (row.agendaDate > hoy && agendasVerificadas.has(row.id))
+  );
+}
+
+export async function revisarAgenda(
+  row: EstadoNoticiaTest,
+  raiz: string,
+  retirar = retirarAgendaTest,
+) {
   const source = fuentes.find(
     (s) =>
       s.province === row.province &&
@@ -63,5 +79,5 @@ export async function revisarAgenda(row: EstadoNoticiaTest, raiz: string) {
   });
   const reason = baja(html, doc.title, row.locality);
   if (!reason) return;
-  return retirarAgendaTest(row, reason);
+  return retirar(row, reason);
 }

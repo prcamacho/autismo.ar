@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { type Network } from "../scripts/lib/meta-accounts";
 import { fingerprint } from "../scripts/lib/meta-delivery";
 import { descripcionNoticia } from "../scripts/noticias/recuperar";
-import { distribuir } from "../scripts/noticias/redes";
+import { distribuir, entregaDelCiclo } from "../scripts/noticias/redes";
 
 const key = "b".repeat(64);
 const id = "14124aaa-2a13-4b1a-a1bc-6cf3a09ad777";
@@ -86,6 +86,98 @@ async function ejemplo(t: TestContext) {
   const go = () => distribuir(carpeta, articleUrl, io);
   return { io, go, envios, consultas, carpeta, archivo, marca };
 }
+
+async function pruebaEstado(t: TestContext, error?: string) {
+  const setup = await ejemplo(t);
+  const original = setup.io.powershell;
+  const estados: string[][] = [];
+  setup.io.powershell = async (args) => {
+    if (!args.includes("estado")) return original(args);
+    estados.push(args);
+    if (error)
+      throw Object.assign(new Error(secretoFalso), {
+        stderr: error + "\r\n" + secretoFalso,
+      });
+    return "";
+  };
+  const entregar = entregaDelCiclo(setup.io);
+  return {
+    ...setup,
+    estados,
+    entregar: () => entregar(setup.carpeta, articleUrl),
+  };
+}
+
+test("La comprobación de estado es única por ciclo y sólo se hace con entregas", async (t) => {
+  const { estados, entregar, envios } = await pruebaEstado(t);
+  assert.equal(estados.length, 0);
+  assert.equal((await entregar()).status?.instagram.state, "published");
+  assert.equal((await entregar()).status?.facebook.state, "published");
+  assert.deepEqual(estados, [["scripts/redes.ps1", "-Accion", "estado"]]);
+  assert.deepEqual(envios, ["instagram", "facebook"]);
+});
+
+test("El código 190 detiene ambos destinos con un diagnóstico sin datos del proceso", async (t) => {
+  for (const red of ["instagram", "facebook"]) {
+    const { estados, entregar, envios, consultas, archivo } =
+      await pruebaEstado(
+        t,
+        "node : No se pudo verificar " +
+          red +
+          ". HTTP 400, c\uFFFDdigo de Meta\r\n190.",
+      );
+    for (let i = 0; i < 3; i++) {
+      const result = await entregar();
+      assert.equal(result.status, null);
+      assert.equal(result.omitir, "ambas");
+      assert.match(result.aviso ?? "", /190/);
+      assert.ok(!JSON.stringify(result).includes(secretoFalso));
+    }
+    assert.equal(estados.length, 1);
+    assert.deepEqual([...envios, ...consultas], []);
+    await assert.rejects(readFile(archivo("redes.json")), { code: "ENOENT" });
+    assert.equal(await readFile(archivo("descripcion.txt"), "utf8"), caption);
+  }
+});
+
+test("Un problema de una cuenta no impide enviar al destino sano", async (t) => {
+  for (const [mensaje, sana, afectada] of [
+    [
+      "No se pudo verificar instagram. HTTP 403, código de Meta 10.",
+      "facebook",
+      "instagram",
+    ],
+    [
+      "Revisá la cuota de Instagram. Se alcanzó el límite de publicaciones.",
+      "facebook",
+      "instagram",
+    ],
+    [
+      "Falta el permiso para publicar como página de Facebook.",
+      "instagram",
+      "facebook",
+    ],
+    [
+      "No se pudo verificar facebook. HTTP 400, código de Meta 1900.",
+      "instagram",
+      "facebook",
+    ],
+  ] as const) {
+    const { entregar, envios } = await pruebaEstado(t, mensaje);
+    const result = await entregar();
+    assert.equal(result.omitir, afectada);
+    assert.equal(result.status?.[sana].state, "published");
+    assert.deepEqual(envios, [sana]);
+    assert.ok(!JSON.stringify(result).includes(secretoFalso));
+  }
+});
+
+test("Un error sin red identificada conserva los controles individuales del publicador", async (t) => {
+  const { entregar, envios } = await pruebaEstado(t, "Error de transporte");
+  const result = await entregar();
+  assert.equal(result.omitir, undefined);
+  assert.deepEqual(envios, ["instagram", "facebook"]);
+});
 
 test("Sólo publica una vez por red y recupera los enlaces con las huellas si falta el informe", async (t) => {
   const { envios, consultas, go, archivo } = await ejemplo(t);
