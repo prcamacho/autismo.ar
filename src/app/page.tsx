@@ -20,6 +20,7 @@ import {
 import { getServiceCatalog } from "@/features/services/repository";
 import { CommunityArt } from "@/components/community-art";
 import { GuideShortcuts } from "@/features/guides/guide-nav";
+import { WhatsAppShortcut } from "@/features/whatsapp/shortcut";
 import { categories } from "@/lib/catalog";
 
 export const metadata = publicMetadata("/");
@@ -73,6 +74,7 @@ export default async function Home() {
       </section>
 
       <div className="container">
+        <WhatsAppShortcut />
         <GuideShortcuts />
       </div>
       <section
