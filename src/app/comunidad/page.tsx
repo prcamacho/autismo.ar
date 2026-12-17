@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/indexing";
 import { ArrowUpRight, HeartHandshake } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageIntro } from "@/components/page-intro";
@@ -10,6 +11,7 @@ import { ConnectionNotice } from "@/components/connection-notice";
 import styles from "@/components/ui.module.css";
 
 export const metadata: Metadata = {
+  ...publicMetadata("/comunidad"),
   title: "Colaborar",
   description:
     "Conocé cómo participar en autismo.ar: aportar recursos, proponer correcciones y ayudar a revisar información sobre autismo en Argentina.",

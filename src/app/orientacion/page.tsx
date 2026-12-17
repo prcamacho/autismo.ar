@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/indexing";
 import Link from "next/link";
 import { PageIntro } from "@/components/page-intro";
 import { OrientationExplorer } from "@/features/orientation/orientation-explorer";
 export const metadata: Metadata = {
+  ...publicMetadata("/orientacion"),
   title: "Por dónde empezar",
   description:
     "Buscá fichas del directorio según tu necesidad y ubicación: atención, educación, trámites, traslados y comunidad.",

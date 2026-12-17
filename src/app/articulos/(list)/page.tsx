@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/indexing";
 import Link from "next/link";
 import { PageIntro } from "@/components/page-intro";
 import { Pagination } from "@/components/pagination";
@@ -11,11 +12,18 @@ import {
 } from "@/features/articles/components";
 import styles from "@/components/ui.module.css";
 
-export const metadata: Metadata = {
-  title: "Artículos de la comunidad",
-  description:
-    "Información, guías y agendas compartidas por la comunidad de autismo.ar.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  return {
+    ...publicMetadata("/articulos", await searchParams),
+    title: "Artículos de la comunidad",
+    description:
+      "Información, guías y agendas compartidas por la comunidad de autismo.ar.",
+  };
+}
 export default async function ArticlesPage({
   searchParams,
 }: {

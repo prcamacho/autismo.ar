@@ -1,6 +1,7 @@
 import type { CaptureResult } from "posthog-js";
+import { isProductionSite, PRODUCTION_ORIGIN } from "./site-url";
 
-export const ANALYTICS_ORIGIN = "https://autismo.ar";
+export const ANALYTICS_ORIGIN = PRODUCTION_ORIGIN;
 export const POSTHOG_HOST = "https://us.i.posthog.com";
 
 export type AnalyticsConfig = { token: string };
@@ -10,9 +11,7 @@ export function analyticsConfig(
 ): AnalyticsConfig | null {
   if (
     env.POSTHOG_ENABLED !== "true" ||
-    env.NODE_ENV !== "production" ||
-    env.RAILWAY_ENVIRONMENT_NAME !== "production" ||
-    env.NEXT_PUBLIC_SITE_URL !== ANALYTICS_ORIGIN ||
+    !isProductionSite(env) ||
     !/^phc_[A-Za-z0-9]+$/.test(env.POSTHOG_PROJECT_TOKEN ?? "")
   )
     return null;

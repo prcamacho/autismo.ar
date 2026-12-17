@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/indexing";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,6 +11,7 @@ import {
 import { PageIntro } from "@/components/page-intro";
 
 export const metadata: Metadata = {
+  ...publicMetadata("/proyecto"),
   title: "El proyecto",
   description:
     "El propósito de autismo.ar: facilitar el acceso a información y recursos sobre autismo en Argentina, con participación y fuentes claras.",
