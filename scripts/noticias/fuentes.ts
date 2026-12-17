@@ -67,6 +67,61 @@ export const fuentes: Fuente[] = [
     province: "san-juan",
     locality: "Rivadavia",
   },
+  {
+    base: "https://www.catamarcaciudad.gob.ar",
+    province: "catamarca",
+    locality: "San Fernando del Valle de Catamarca",
+  },
+  {
+    base: "https://www.comodoro.gov.ar",
+    province: "chubut",
+    locality: "Comodoro Rivadavia",
+  },
+  {
+    base: "https://sanantoniooeste.gob.ar",
+    province: "rio-negro",
+    locality: "San Antonio Oeste",
+  },
+  {
+    base: "https://www.zapala.gob.ar",
+    province: "neuquen",
+    locality: "Zapala",
+  },
+  {
+    base: "https://info.riogrande.gob.ar",
+    province: "tierra-del-fuego",
+    locality: "Río Grande",
+  },
+  {
+    base: "https://colon.gov.ar",
+    province: "entre-rios",
+    locality: "Colón",
+  },
+  {
+    base: "https://obera.gob.ar",
+    province: "misiones",
+    locality: "Oberá",
+  },
+  {
+    base: "https://bandadelriosali.gob.ar",
+    province: "tucuman",
+    locality: "Banda del Río Salí",
+  },
+  {
+    base: "https://archivoprensa.sansalvadordejujuy.gob.ar",
+    province: "jujuy",
+    locality: "San Salvador de Jujuy",
+  },
+  {
+    base: "https://barranqueras.gob.ar",
+    province: "chaco",
+    locality: "Barranqueras",
+  },
+  {
+    base: "https://municipiosantotome.gob.ar",
+    province: "corrientes",
+    locality: "Santo Tomé",
+  },
 ];
 export function registrada(s: Fuente) {
   return fuentes.some(

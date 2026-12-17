@@ -18,7 +18,7 @@ import {
 } from "./publicar-test";
 import { producir, subir, directorio } from "./produccion";
 import { guardarEntrega, reconciliar } from "./recuperar";
-import { revisarAgenda } from "./vigencia";
+import { permiteDifusion, revisarAgenda } from "./vigencia";
 import { join } from "node:path";
 const mode = process.argv[2];
 if (mode === "--publicar-produccion") configurarProduccion();
@@ -59,6 +59,7 @@ async function main() {
   const novedades: Hallazgo[] = [];
   const fallas: string[] = [];
   const retiradas: string[] = [];
+  const agendasVerificadas = new Set<string>();
   const recuperadas = publish ? await reconciliar(raiz, records, site) : 0;
   for (const row of records) {
     if (
@@ -70,6 +71,7 @@ async function main() {
       continue;
     try {
       if (await revisarAgenda(row, raiz)) retiradas.push(row.id);
+      else agendasVerificadas.add(row.id);
     } catch (e) {
       fallas.push("Agenda de " + row.locality + " · " + message(e));
     }
@@ -146,6 +148,7 @@ async function main() {
       if (await paused()) break;
       const item = await publicarNoticiaTest(p);
       await guardarEntrega(carpeta, p, item, site);
+      if (p.theme === "agenda") agendasVerificadas.add(item.id);
       resumen.publicadas.push(item.url);
       console.log("PUBLICADO Y VERIFICADO", item.url);
     } catch (e) {
@@ -154,7 +157,8 @@ async function main() {
     }
   }
   if (production) {
-    const { distribuir } = await import("./redes");
+    const { entregaDelCiclo } = await import("./redes");
+    const entregar = entregaDelCiclo();
     const activas = await consultarNoticiasTest();
     for (const row of activas) {
       if (await paused()) break;
@@ -162,7 +166,7 @@ async function main() {
         !row.visible ||
         row.version !== 1 ||
         !/^[a-f0-9]{64}$/.test(row.key) ||
-        (row.expiresOn && row.expiresOn < currentDateInArgentina())
+        !permiteDifusion(row, currentDateInArgentina(), agendasVerificadas)
       )
         continue;
       const url = site + "/articulos/" + row.id;
@@ -188,11 +192,15 @@ async function main() {
           )
         )
           throw new Error("No se pudo comprobar el video en el portal");
-        const status = await distribuir(dir, url);
-        for (const net of [status.instagram, status.facebook]) {
+        const { status, aviso, omitir } = await entregar(dir, url);
+        if (aviso && !fallas.includes(aviso)) fallas.push(aviso);
+        if (!status) break;
+        for (const red of ["instagram", "facebook"] as const) {
+          if (red === omitir) continue;
+          const net = status[red];
           if (net.state === "published" && net.permalink)
             resumen.redes.push(net.permalink);
-          else fallas.push(row.locality + " · red " + net.state);
+          else fallas.push(row.locality + " · " + red + " " + net.state);
         }
       } catch (e) {
         fallas.push(row.locality + " · " + message(e));

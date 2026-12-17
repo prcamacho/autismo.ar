@@ -17,9 +17,23 @@ import {
   type Hallazgo,
 } from "../scripts/noticias/fuentes";
 import type { EstadoNoticiaTest } from "../scripts/noticias/publicar-test";
+import { searchPlaces } from "../src/features/locations/catalog";
 
 // Ejemplos locales que nunca se envían a un servicio ni se publican.
 const hoy = "2026-12-17";
+test("Cada fuente municipal tiene una base propia y una localidad del catálogo", () => {
+  assert.equal(new Set(fuentes.map((s) => s.base)).size, fuentes.length);
+  for (const s of fuentes) {
+    assert.ok(origenValido(s, s.base + "/nota/"), s.base);
+    assert.ok(
+      searchPlaces({ province: s.province, query: s.locality }).some(
+        (p) => p.name === s.locality,
+      ),
+      s.locality,
+    );
+  }
+});
+
 function fuente(localidad: string) {
   const municipio = fuentes.find((item) => item.locality === localidad);
   assert.ok(municipio, localidad);
