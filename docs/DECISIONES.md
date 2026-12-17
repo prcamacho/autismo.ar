@@ -1,5 +1,11 @@
 # Registro de decisiones
 
+## DEC-013 — Guías públicas y ayuda cuando faltan resultados
+
+17 de diciembre de 2026. La Biblioteca ya tiene contenido, por lo que el menú principal suma «Guías» y la portada y Orientación enlazan los cinco temas. Se actualiza el criterio de DEC-011 que reservaba la Biblioteca vacía al pie. Se mantiene la separación entre guías editoriales, artículos de la comunidad, avisos y fichas. Cada guía usa fuentes oficiales por paso. El mapa de producción incluye el índice y las cinco páginas de lectura. Las páginas personales y de publicación mantienen sus exclusiones.
+
+La búsqueda admite no elegir especialidad y mantiene el catálogo para cualquier texto ingresado. Al ampliar la zona se conserva el servicio. Aportar anticipa el ingreso para evitar completar un envío que todavía no se puede guardar. La recuperación tras un cambio de versión preserva los campos en la pestaña original sin almacenar ni transferir datos personales. El servidor no recibe un segundo envío automático.
+
 ## DEC-012 — Videos de YouTube con presentación elegible
 
 - **Fecha:** 25 de noviembre de 2026.

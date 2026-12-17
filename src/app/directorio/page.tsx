@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { publicMetadata } from "@/lib/indexing";
 import Link from "next/link";
 import { Info } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
+import { SearchHelp } from "@/features/services/search-help";
 import { PageIntro } from "@/components/page-intro";
 import { SearchForm } from "@/features/services/search-form";
 import { searchHref } from "@/features/services/search-href";
@@ -117,14 +117,14 @@ export default async function DirectoryPage({
     ? `/aportar?${contributionParams.toString()}`
     : "/aportar";
 
-  let emptyTitle = "Este directorio empieza con la comunidad";
+  let emptyTitle = "Todavía no hay fichas en el directorio";
   let emptyDescription =
-    "Todavía no hay fichas publicadas. Si conocés un profesional, un centro o una red de apoyo, podés preparar un aporte con su fuente.";
+    "Podés consultar las guías con fuentes oficiales o buscar profesionales en Avisos.";
 
   if (hasFilters) {
     emptyTitle = `Todavía no tenemos resultados para ${locationLabel}`;
     emptyDescription =
-      "No hay fichas publicadas que coincidan con esta búsqueda. Podés cambiar los filtros o preparar un aporte para sumar un recurso.";
+      "No hay fichas publicadas que coincidan con tu búsqueda. Puede haber servicios en la zona que todavía no figuran acá.";
   }
   if (invalidFilters) {
     emptyTitle = "Revisá los filtros de tu búsqueda";
@@ -138,7 +138,7 @@ export default async function DirectoryPage({
       <PageIntro
         eyebrow="Búsquedas"
         title="Directorio de recursos"
-        description="Consultá fichas de profesionales, centros y redes de apoyo. Para encontrar cupos o pedidos de apoyo, elegí Avisos."
+        description="Buscá centros, profesionales y redes de apoyo. Para ver quién ofrece atención o pide ayuda, elegí Avisos."
       />
       <section className="section-small container" aria-label="Buscar recursos">
         <SearchSelectionProvider
@@ -155,52 +155,58 @@ export default async function DirectoryPage({
             age={age}
             required={false}
           />
-          <nav className="chips" aria-label="Filtrar por categoría">
-            <SearchLink
-              pathname="/directorio"
-              query={{ edad: age }}
-              className={`chip${!category ? " is-active" : ""}`}
-              aria-current={!category ? "page" : undefined}
-            >
-              Todas las categorías
-            </SearchLink>
-            {categories.map((item) => (
+          <details
+            className="directory-filters"
+            open={Boolean(activeCategory || age)}
+          >
+            <summary>Filtrar por categoría o edad</summary>
+            <nav className="chips" aria-label="Filtrar por categoría">
               <SearchLink
-                key={item.id}
                 pathname="/directorio"
-                query={{ categoria: item.id, edad: age }}
-                className={`chip${category === item.id ? " is-active" : ""}`}
-                aria-current={category === item.id ? "page" : undefined}
+                query={{ edad: age }}
+                className={`chip${!category ? " is-active" : ""}`}
+                aria-current={!category ? "page" : undefined}
               >
-                {item.name}
+                Todas las categorías
               </SearchLink>
-            ))}
-          </nav>
-          <nav className="chips" aria-label="Filtrar por edades atendidas">
-            <SearchLink
-              pathname="/directorio"
-              query={{ categoria: category }}
-              className={`chip${!age ? " is-active" : ""}`}
-              aria-current={!age ? "page" : undefined}
-            >
-              Todas las edades
-            </SearchLink>
-            {ageGroups.map((item) => (
+              {categories.map((item) => (
+                <SearchLink
+                  key={item.id}
+                  pathname="/directorio"
+                  query={{ categoria: item.id, edad: age }}
+                  className={`chip${category === item.id ? " is-active" : ""}`}
+                  aria-current={category === item.id ? "page" : undefined}
+                >
+                  {item.name}
+                </SearchLink>
+              ))}
+            </nav>
+            <nav className="chips" aria-label="Filtrar por edades atendidas">
               <SearchLink
-                key={item}
                 pathname="/directorio"
-                query={{ categoria: category, edad: item }}
-                className={`chip${age === item ? " is-active" : ""}`}
-                aria-current={age === item ? "page" : undefined}
+                query={{ categoria: category }}
+                className={`chip${!age ? " is-active" : ""}`}
+                aria-current={!age ? "page" : undefined}
               >
-                {item}
+                Todas las edades
               </SearchLink>
-            ))}
-          </nav>
+              {ageGroups.map((item) => (
+                <SearchLink
+                  key={item}
+                  pathname="/directorio"
+                  query={{ categoria: category, edad: item }}
+                  className={`chip${age === item ? " is-active" : ""}`}
+                  aria-current={age === item ? "page" : undefined}
+                >
+                  {item}
+                </SearchLink>
+              ))}
+            </nav>
+          </details>
         </SearchSelectionProvider>
         <ConnectionNotice status={result.status} />
 
-        <div className="results-header">
+        <div id="resultados" tabIndex={-1} className="results-header">
           <div>
             <h2>
               {result.status === "unavailable"
@@ -221,7 +227,7 @@ export default async function DirectoryPage({
               )}
             </p>
           </div>
-          {hasFilters && (
+          {(hasFilters || invalidFilters) && (
             <Link href="/directorio" className="text-link">
               Limpiar filtros
             </Link>
@@ -233,11 +239,38 @@ export default async function DirectoryPage({
             Volver a intentar
           </Link>
         ) : results.length === 0 ? (
-          <EmptyState
+          <SearchHelp
             title={emptyTitle}
             description={emptyDescription}
-            href={contributionHref}
-            action="Sumar un recurso"
+            category={
+              invalidFilters
+                ? ""
+                : (activeCategory?.id ?? (query ? "profesionales" : ""))
+            }
+            contributionHref={invalidFilters ? undefined : contributionHref}
+            listingsHref={
+              invalidFilters
+                ? undefined
+                : searchHref(
+                    "/busquedas",
+                    { service, province, place: selectedPlace },
+                    { tipo: "offer" },
+                  )
+            }
+            broaderHref={
+              !invalidFilters && provinceName
+                ? searchHref(
+                    "/directorio",
+                    {
+                      service,
+                      province: selectedPlace ? province : "",
+                      place: null,
+                    },
+                    { categoria: category, edad: age },
+                  )
+                : undefined
+            }
+            provinceLabel={selectedPlace ? provinceName : undefined}
           />
         ) : (
           <div className="content-grid">
@@ -252,15 +285,17 @@ export default async function DirectoryPage({
           href={resultsHref}
         />
 
-        <div className="notice">
-          <Info size={19} aria-hidden="true" />
-          <p>
-            Estamos empezando. Los resultados mostrarán los recursos registrados
-            en autismo.ar, no un listado completo de los servicios de cada
-            lugar. Al elegir una localidad, también se incluirá la información
-            nacional y provincial que pueda servirte.
-          </p>
-        </div>
+        {results.length > 0 && (
+          <div className="notice">
+            <Info size={19} aria-hidden="true" />
+            <p>
+              Estamos empezando. Los resultados mostrarán los recursos
+              registrados en autismo.ar, no un listado completo de los servicios
+              de cada lugar. Al elegir una localidad, también se incluirá la
+              información nacional y provincial que pueda servirte.
+            </p>
+          </div>
+        )}
       </section>
     </>
   );

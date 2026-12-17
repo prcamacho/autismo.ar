@@ -3,6 +3,7 @@ import { publicMetadata } from "@/lib/indexing";
 import Link from "next/link";
 import { PageIntro } from "@/components/page-intro";
 import { OrientationExplorer } from "@/features/orientation/orientation-explorer";
+import { GuideShortcuts } from "@/features/guides/guide-nav";
 export const metadata: Metadata = {
   ...publicMetadata("/orientacion"),
   title: "Por dónde empezar",
@@ -14,10 +15,16 @@ export default function OrientationPage() {
     <>
       <PageIntro
         eyebrow="Por dónde empezar"
-        title="Buscá según lo que necesitás"
-        description="Elegí una situación para ver las fichas relacionadas en el directorio. Podés indicar tu provincia y localidad para ajustar los resultados."
+        title="¿Por dónde empiezo?"
+        description="Leé una guía o buscá servicios y redes de apoyo por zona. Para consultar esta información no necesitás una cuenta."
       />
-      <section className="container section-small">
+      <div className="container">
+        <GuideShortcuts />
+      </div>
+      <section
+        className="container section-small"
+        aria-label="Recursos por zona"
+      >
         <OrientationExplorer />
         <div className="notice">
           <p>

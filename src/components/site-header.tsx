@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 const links = [
   { href: "/orientacion", label: "Por dónde empezar" },
   { href: "/directorio", label: "Búsquedas", related: "/busquedas" },
+  { href: "/recursos", label: "Guías" },
   { href: "/articulos", label: "Artículos" },
   { href: "/comunidad", label: "Colaborar" },
 ];
