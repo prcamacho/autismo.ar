@@ -35,6 +35,8 @@ export const config = {
     "/busquedas/:path*",
     "/profesionales/:path*",
     "/mensajes/:path*",
+    "/whatsapp",
+    "/api/whatsapp/:path*",
     "/api/exchanges/:path*",
   ],
 };

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { publicMetadata } from "@/lib/indexing";
 import Link from "next/link";
-import { Info } from "lucide-react";
+import { ArrowRight, Info, MessageCircleMore } from "lucide-react";
+import { whatsappHref } from "@/features/whatsapp/href";
+import styles from "@/features/whatsapp/shortcut.module.css";
 import { SearchHelp } from "@/features/services/search-help";
 import { PageIntro } from "@/components/page-intro";
 import { SearchForm } from "@/features/services/search-form";
@@ -233,6 +235,18 @@ export default async function DirectoryPage({
             </Link>
           )}
         </div>
+
+        {activeCategory?.id === "comunidad" && (
+          <Link
+            href={whatsappHref(province)}
+            prefetch={false}
+            className={`text-link ${styles.directoryLink}`}
+          >
+            <MessageCircleMore size={20} aria-hidden="true" />
+            Grupos de WhatsApp por provincia
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        )}
 
         {result.status === "unavailable" ? (
           <Link href={resultsHref} className="text-link">

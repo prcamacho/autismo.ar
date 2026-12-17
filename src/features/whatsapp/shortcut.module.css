@@ -1,0 +1,75 @@
+.shortcut {
+  display: block;
+  container-type: inline-size;
+  margin-block-start: 1.5rem;
+  border-radius: 14px;
+  color: var(--success-ink);
+  background: var(--success-bg);
+}
+
+.shortcut article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem 0.75rem;
+  padding: 1rem;
+}
+
+.shortcut h2 {
+  font-size: 1.25rem;
+}
+
+.shortcut p,
+.action {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.shortcut p {
+  color: var(--ink);
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
+}
+
+.shortcut:hover .action {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@container (min-width: 42rem) {
+  .shortcut article {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.25rem 1rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .icon {
+    grid-row: 1 / 3;
+  }
+
+  .shortcut p {
+    grid-column: 2;
+  }
+
+  .action {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
+
+.directoryLink {
+  min-block-size: 44px;
+  margin-block-end: 1.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: var(--success-bg);
+  color: var(--success-ink);
+  overflow-wrap: anywhere;
+}

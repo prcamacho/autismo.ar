@@ -58,6 +58,10 @@ El directorio y los formularios de aportes seleccionan servicios y ubicaciones d
 
 ## Mapa del proyecto
 
+**Grupos de WhatsApp por provincia · 17/12/2026.** La sección pública `/whatsapp` reutiliza las 24 jurisdicciones de `src/lib/geography.ts`. Se accede desde la portada, el pie, Orientación y Redes de apoyo en Directorio. `src/features/whatsapp/href.ts` limita el destino a la provincia y `src/features/auth/return-path.ts` reconstruye el ancla al ingresar. Con o sin sesión, el HTML solo muestra opciones de acceso o indisponibilidad. Ver [acceso, configuración y recuperación](./docs/DECISIONES.md#dec-014--grupos-de-whatsapp-por-provincia).
+
+Se comprobaron el mapeo y los permisos con `tests/whatsapp.test.ts` y `tests/auth-return-path.test.ts`. En la compilación local con la base de ensayo se verificaron teclado, regreso a Salta con código de correo, temas claro y oscuro en móvil y escritorio, rechazo de solicitudes ajenas y límite por cuenta. Se usaron destinos de prueba sin seguir la redirección. El control de admisión y la vigencia de las invitaciones dependen de WhatsApp.
+
 **Noticias automáticas · 17/12/2026.** [Operación, controles y recuperación](./docs/NOTICIAS_TEST.md). El ciclo local `scripts/noticias/ciclo.ts` consulta fuentes municipales, contrasta los datos y prepara el artículo y el guion. `output/social/guias/edicion/noticia.py` genera el Reel 3D con voz B, primero provincia y después localidad. `produccion.ts` valida los archivos. `publicar-test.ts` selecciona explícitamente el ambiente y usa las funciones de `supabase/ops/noticias*.sql`. `news-media.ts`, `news-video.tsx` y `/api/articulos/[id]/video/[file]` sirven los medios de la versión visible. Solo el modo de producción enlaza las notas con `scripts/noticias/redes.ts` y los dos perfiles oficiales. Se comprobó el ensayo con tres notas, sus nueve archivos y el control de duplicados. La moderación de la comunidad sigue por separado.
 
 **Guías y primer uso · 17/12/2026.** La Biblioteca en `/recursos` contiene cinco guías con ejemplos y fuentes oficiales junto a cada paso. Las rutas públicas nacen de `src/features/guides/topics.ts` y el contenido de `guides.ts`. Al modificar una guía, cotejar los enlaces y la jurisdicción, actualizar la fecha de consulta que se muestra y ejecutar `tests/guides.test.ts` y `tests/indexing.test.ts`. Una fecha de consulta no acredita vacantes ni cambios posteriores. [Criterios y verificación](./docs/GUIAS_Y_PRIMER_USO.md).
@@ -100,6 +104,7 @@ Este es el mapa canónico; los documentos de cada módulo amplían su contrato. 
 src/
   app/                   Rutas de Next.js, metadata y estilos globales
     page.tsx             Portada
+    whatsapp/            Grupos por provincia y acceso vía POST /api/whatsapp
     directorio/          Búsqueda, ficha e historial
     recursos/            Índice y detalle de guías públicas
     articulos/           Publicaciones, autores y preparación de artículos
