@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/indexing";
 import Link from "next/link";
 import { Info } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
@@ -21,11 +22,18 @@ import { ConnectionNotice } from "@/components/connection-notice";
 import { Pagination } from "@/components/pagination";
 import { readPage, PAGE_SIZE } from "@/lib/pagination";
 
-export const metadata: Metadata = {
-  title: "Directorio de recursos",
-  description:
-    "Buscá profesionales, centros, educación, transporte y redes de apoyo por provincia y localidad.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  return {
+    ...publicMetadata("/directorio", await searchParams),
+    title: "Directorio de recursos",
+    description:
+      "Buscá profesionales, centros, educación, transporte y redes de apoyo por provincia y localidad.",
+  };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
