@@ -214,7 +214,9 @@ export function SearchForm({
       {view && <SearchViews view={view} />}
       <search>
         <form
-          action={directory ? "/directorio" : "/busquedas"}
+          action={
+            directory ? "/directorio#resultados" : "/busquedas#resultados"
+          }
           method="get"
           className={styles.form}
           aria-label={directory ? "Buscar en el directorio" : "Buscar avisos"}
@@ -265,7 +267,7 @@ export function SearchForm({
               }
               required={required}
               disabled={homeCatalogUnavailable}
-              requestLink={home ? "no-match" : true}
+              requestLink="no-match"
             >
               {home &&
                 (kind === "offer" ? (
@@ -324,7 +326,10 @@ export function SearchForm({
             </>
           )}
           {view === "listings" && (
-            <details className={styles.advanced}>
+            <details
+              className={styles.advanced}
+              open={Boolean(modality || availability)}
+            >
               <summary>Más filtros</summary>
               <div className={styles.filters}>
                 <div className={styles.field}>

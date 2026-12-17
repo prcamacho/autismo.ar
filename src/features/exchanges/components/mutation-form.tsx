@@ -2,7 +2,6 @@
 
 import {
   startTransition,
-  useActionState,
   useEffect,
   useId,
   useRef,
@@ -10,6 +9,8 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ActionRecovery } from "@/components/action-recovery";
+import { useRecoverableAction } from "@/lib/use-recoverable-action";
 import type { ActionResult } from "@/lib/result";
 import styles from "../exchanges.module.css";
 
@@ -45,7 +46,7 @@ export function MutationForm({
   const feedbackRef = useRef<HTMLDivElement>(null);
   const nonceRef = useRef(initialNonce);
   const headingId = useId();
-  const [state, dispatch, pending] = useActionState(action, {});
+  const { state, dispatch, formAction, pending } = useRecoverableAction(action);
   const resultHref =
     state.href?.startsWith("/") && !state.href.startsWith("//")
       ? state.href
@@ -75,11 +76,11 @@ export function MutationForm({
     <form
       ref={formRef}
       className={styles.form}
-      action={dispatch}
+      action={formAction}
       aria-labelledby={headingId}
       onSubmit={(event) => {
         event.preventDefault();
-        if (disabled || pending) return;
+        if (disabled || pending || state.outdated) return;
         const data = new FormData(
           event.currentTarget,
           (event.nativeEvent as SubmitEvent).submitter,
@@ -96,12 +97,19 @@ export function MutationForm({
         <div className={styles.stack}>
           {children}
           <div>
-            <button className="button" type="submit" disabled={disabled}>
+            <button
+              className="button"
+              type="submit"
+              disabled={disabled || state.outdated}
+            >
               {pending ? "Guardando…" : label}
             </button>
           </div>
         </div>
       </fieldset>
+      {state.outdated && (
+        <ActionRecovery listing={successHref === "/busquedas/:id"} />
+      )}
       <div aria-live="polite" aria-atomic="true">
         {state.message && (
           <div

@@ -76,8 +76,9 @@ export default async function EditListingPage({
                 <h2>{actions.length ? "Vigencia" : "Retirar el aviso"}</h2>
                 {actions.length ? (
                   <p className={styles.meta}>
-                    Renovar confirma que los datos siguen vigentes. Cerrar
-                    indica que la búsqueda o disponibilidad terminó.
+                    {listing.kind === "request"
+                      ? "Renová tu búsqueda si todavía necesitás apoyo. Si ya lo encontraste, podés cerrarla."
+                      : "Renovar confirma que tus datos siguen vigentes. Cerrá el aviso cuando ya no ofrezcas disponibilidad."}
                   </p>
                 ) : (
                   <p className={styles.meta}>
@@ -87,7 +88,12 @@ export default async function EditListingPage({
                   </p>
                 )}
                 {actions.map((state) => (
-                  <ListingStateForm key={state} id={id} state={state} />
+                  <ListingStateForm
+                    key={state}
+                    id={id}
+                    state={state}
+                    isRequest={listing.kind === "request"}
+                  />
                 ))}
                 <details className={styles.disclosure}>
                   <summary>Eliminar esta publicación</summary>

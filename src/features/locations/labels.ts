@@ -14,4 +14,4 @@ export function placeOptionLabel(place: Place) {
 }
 
 export const namesakeHint =
-  "Una entidad es una parte de la localidad censal. Los resultados pueden variar.";
+  "¿Cuál elijo? Para buscar en la ciudad, elegí «localidad censal». «Entidad» es una parte de esa localidad. Si tenés dudas, buscá solo por provincia.";

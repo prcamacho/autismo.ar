@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageIntro } from "@/components/page-intro";
-import styles from "@/components/ui.module.css";
+import { GuideNav } from "@/features/guides/guide-nav";
+import { publicMetadata } from "@/lib/indexing";
+import styles from "@/features/guides/guides.module.css";
 
 export const metadata: Metadata = {
-  title: "Biblioteca",
+  ...publicMetadata("/recursos"),
+  title: "Guías prácticas sobre autismo en Argentina",
   description:
-    "Biblioteca de autismo.ar en preparación: un espacio para guías, apps y materiales para la vida cotidiana, con fuentes y autorización.",
+    "Primeros pasos, inclusión escolar, Certificado Único de Discapacidad, turnos y comunicación cotidiana. Guías con fuentes oficiales para consultar sin cuenta.",
 };
 
 export default function ResourcesPage() {
@@ -14,21 +16,16 @@ export default function ResourcesPage() {
     <>
       <PageIntro
         eyebrow="Biblioteca"
-        title="Biblioteca"
-        description="Guías, materiales y herramientas para la vida cotidiana, con fuentes y autorización para compartirlos."
+        title="Guías prácticas"
+        description="Elegí un tema. En cada guía vas a encontrar pasos concretos, un ejemplo y enlaces a las fuentes oficiales. Podés leerlas sin crear una cuenta."
       />
-      <div className="container section-small">
-        <div className="panel">
-          <h2>Todavía no hay materiales publicados</h2>
-          <div className={styles.actions}>
-            <Link href="/articulos" className="button">
-              Ver artículos
-            </Link>
-            <Link href="/aportar" className="text-link">
-              Aportar información
-            </Link>
-          </div>
-        </div>
+      <div className={`container section-small ${styles.library}`}>
+        <GuideNav expanded />
+        <p className={styles.note}>
+          La información general puede cambiar según la provincia y la situación
+          de cada persona. Confirmá los requisitos actuales con el organismo
+          correspondiente.
+        </p>
       </div>
     </>
   );

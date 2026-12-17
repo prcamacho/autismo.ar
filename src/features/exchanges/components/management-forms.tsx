@@ -8,12 +8,16 @@ import styles from "../exchanges.module.css";
 export function ListingStateForm({
   id,
   state,
+  isRequest = false,
 }: {
   id: string;
   state: "renew" | "paused" | "closed" | "delete";
+  isRequest?: boolean;
 }) {
   const labels = {
-    renew: "Reconfirmar disponibilidad y renovar",
+    renew: isRequest
+      ? "Renovar mi búsqueda"
+      : "Reconfirmar disponibilidad y renovar",
     paused: "Pausar publicación",
     closed: "Cerrar publicación",
     delete: "Eliminar publicación",

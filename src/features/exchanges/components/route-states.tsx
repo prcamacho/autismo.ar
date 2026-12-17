@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import {
+  unstable_isUnrecognizedActionError,
+  usePathname,
+} from "next/navigation";
+import { ActionRecovery } from "@/components/action-recovery";
 import styles from "../exchanges.module.css";
 
 export function ExchangeLoading() {
@@ -10,7 +15,26 @@ export function ExchangeLoading() {
     </div>
   );
 }
-export function ExchangeError({ reset }: { reset: () => void }) {
+export function ExchangeError({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
+  const pathname = usePathname();
+  if (unstable_isUnrecognizedActionError(error))
+    return (
+      <div className="container section-small">
+        <div className={styles.card}>
+          <h1>Esta página quedó desactualizada</h1>
+          <ActionRecovery
+            listing={pathname.startsWith("/busquedas/")}
+            formVisible={false}
+          />
+        </div>
+      </div>
+    );
   return (
     <div className="container section-small">
       <div className={styles.card}>
@@ -20,7 +44,7 @@ export function ExchangeError({ reset }: { reset: () => void }) {
           antes de repetir el envío.
         </p>
         <div className={styles.actions}>
-          <button type="button" className="button" onClick={reset}>
+          <button type="button" className="button" onClick={retry}>
             Reintentar
           </button>
           <Link href="/busquedas" className="text-link">
